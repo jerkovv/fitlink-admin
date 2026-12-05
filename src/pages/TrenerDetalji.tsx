@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
+import TrenerDosije from '@/pages/TrenerDosije'
 
 type TrainerRow = {
   id: string
@@ -250,6 +251,7 @@ export default function TrenerDetalji() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pogled, setPogled] = useState<'dosije' | 'profil'>('dosije')
 
   const [athletes, setAthletes] = useState<TrainerAthlete[] | null>(null)
   const [athletesLoading, setAthletesLoading] = useState(true)
@@ -376,7 +378,7 @@ export default function TrenerDetalji() {
   const pristupi = (enriched?.pristupi ?? []).filter((p) => p.izvor !== 'ostalo')
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className={cn('mx-auto', pogled === 'dosije' ? 'max-w-6xl' : 'max-w-4xl')}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => nav('/treneri')} className="shrink-0">
@@ -399,14 +401,27 @@ export default function TrenerDetalji() {
               Planovi
             </Button>
           )}
-          <Button onClick={save} disabled={saving || loading || !f}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Sačuvaj
-          </Button>
+          {pogled === 'profil' && (
+            <Button onClick={save} disabled={saving || loading || !f}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              Sačuvaj
+            </Button>
+          )}
         </div>
       </div>
 
-      {error ? (
+      <div className="mb-4 inline-flex rounded-lg border border-border p-0.5" role="tablist" aria-label="Pogled">
+        {([['dosije', 'Dosije'], ['profil', 'Profil i podešavanja']] as const).map(([k, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={pogled === k} onClick={() => setPogled(k)}
+            className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', pogled === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            {n}
+          </button>
+        ))}
+      </div>
+
+      {pogled === 'dosije' && id ? (
+        <TrenerDosije id={id} />
+      ) : error ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed py-16 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
             <TriangleAlert className="h-6 w-6" />

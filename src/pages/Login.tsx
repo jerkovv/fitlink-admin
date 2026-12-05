@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
-import { LogoMark } from '@/components/Logo'
+import { LogoCeo } from '@/components/Logo'
 
 export default function Login() {
   const { session, isAdmin, loading } = useAuth()
@@ -51,10 +51,10 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <LogoMark className="h-12 w-12" rounded="rounded-2xl" />
-          <div>
-            <div className="font-display text-2xl font-bold tracking-tight text-foreground">
-              FitLink <span className="text-brand">Admin</span>
+          <div className="flex flex-col items-center">
+            <div className="flex items-center gap-2">
+              <LogoCeo className="h-8 w-auto text-foreground" />
+              <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-foreground">Admin</span>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">Prijava za administratore</p>
           </div>

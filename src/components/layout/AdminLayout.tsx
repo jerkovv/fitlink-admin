@@ -5,13 +5,12 @@ import { NAV_ITEMS } from '@/lib/nav'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { LogoMark } from '@/components/Logo'
+import { LogoCeo } from '@/components/Logo'
 
 function Wordmark() {
   return (
     <div className="flex items-center gap-2">
-      <LogoMark />
-      <span className="font-display text-[17px] font-bold tracking-tight text-foreground">FitLink</span>
+      <LogoCeo className="h-[18px] w-auto text-foreground" />
       <span className="ml-0.5 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-foreground">
         Admin
       </span>
