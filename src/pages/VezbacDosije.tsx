@@ -1,22 +1,20 @@
 // Dosije klijenta: svi treninzi sa serijama, programi, ishrana, mere i clanarine (admin_vezbac_dosije).
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, TriangleAlert } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { fmtDMY, fmtDMYHM, fmtInt, kadAktivan, nazivPlatforme, prePre } from '@/lib/format'
+import { fmtDMY, fmtInt, kadAktivan, nazivPlatforme, prePre } from '@/lib/format'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { GOAL_OPTIONS } from '@/lib/goals'
 import {
-  Brojka, IshranaDani, Makroi, mnozina, Oznaka, Prazno, ProgramDani, Sekcija, Sklopivo, Tabela, Tabovi, rsd, td, tr, trajanje,
+  Brojka, IshranaDani, Makroi, Oznaka, Prazno, ProgramDani, Sekcija, Sklopivo, Tabela, Tabovi, rsd, td, tr, trajanje,
 } from '@/components/dosije/Delovi'
 import type { DanIshrane, DanPrograma } from '@/components/dosije/Delovi'
+import { TreningKartica, TreningProzor } from '@/components/dosije/TreningProzor'
+import type { TreningRed } from '@/components/dosije/TreningProzor'
 
-type Trening = {
-  id: string; pocetak: string; kraj: string | null; sekundi: number | null; aktivan: boolean; dan: number | null
-  naziv_dana: string | null; program: string | null; naslov: string | null; puls_prosek: number | null; puls_max: number | null
-  kcal: number | null; volumen: number | null; uneo_trener: boolean; napomena: string | null; serija: number; vezbi: number
-}
+type Trening = TreningRed
 type Dosije = {
   success: boolean
   osnovno: {
@@ -38,8 +36,6 @@ type Dosije = {
   clanarine: { paket: string | null; cena: number | null; status: string; od: string | null; do: string | null; treninga: number | null; iskorisceno: number | null; pauzirana: string | null; dana_pauze: number | null }[]
   kupovine: { paket: string | null; cena: number | null; nacin: string | null; status: string; zatrazeno: string; placeno: string | null }[]
 }
-type SerijaUradjena = { br: number; ponavljanja: number | null; kg: number | null; minuta: number | null; rpe: number | null; uradjena: boolean; puls_prosek: number | null; puls_max: number | null; odmor: number | null; kg_po_ruci: boolean | null; uneo_trener: boolean | null; napomena: string | null }
-type Detalji = { success: boolean; puls_tacaka: number; poruka_uzivo: number; vezbe: { naziv: string; misic: string | null; plan: { serija: number | null; ponavljanja: string | null; kg: number | null } | null; serije: SerijaUradjena[] }[] }
 
 type Tab = 'pregled' | 'treninzi' | 'program' | 'ishrana' | 'napredak' | 'termini'
 
@@ -55,54 +51,14 @@ const IZVESTAJ_POLJA: [string, string][] = [
   ['san', 'San'], ['stres', 'Stres'], ['apetit', 'Apetit'], ['ishrana', 'Ishrana'], ['koraci', 'Koraci'], ['voda_l', 'Voda l'],
 ]
 
-function TreningDetalji({ id }: { id: string }) {
-  const [d, setD] = useState<Detalji | null>(null)
-  const [greska, setGreska] = useState(false)
-  useEffect(() => {
-    supabase.rpc('admin_trening_detalji', { p_session_log_id: id }).then(({ data, error }) => {
-      const res = data as Detalji | null
-      if (error || !res?.success) setGreska(true)
-      else setD(res)
-    })
-  }, [id])
-  if (greska) return <div className="text-sm text-red-700">Serije nisu učitane.</div>
-  if (!d) return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Učitavam serije...</div>
-  if (!d.vezbe.length) return <Prazno>U ovom treningu nije upisana nijedna serija.</Prazno>
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-        {d.puls_tacaka > 0 && <Oznaka>{fmtInt(d.puls_tacaka)} merenja pulsa</Oznaka>}
-        {d.poruka_uzivo > 0 && <Oznaka>{fmtInt(d.poruka_uzivo)} poruka trenera uživo</Oznaka>}
-      </div>
-      {d.vezbe.map((v, i) => (
-        <div key={i} className="rounded-lg border border-border p-3">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-medium text-foreground">{v.naziv}{v.misic && <span className="ml-2 text-xs font-normal text-muted-foreground">{v.misic}</span>}</span>
-            {v.plan && <span className="text-xs text-muted-foreground">plan: {v.plan.serija ?? '-'} × {v.plan.ponavljanja ?? '-'}{v.plan.kg != null ? ` · ${v.plan.kg} kg` : ''}</span>}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {v.serije.map((s, j) => (
-              <span key={j}
-                className={`rounded-md px-2 py-1 text-xs tabular-nums ${s.uradjena ? 'bg-muted text-foreground' : 'bg-transparent text-muted-foreground line-through'}`}
-                title={[s.puls_prosek ? `puls ${s.puls_prosek}/${s.puls_max ?? '-'}` : null, s.odmor ? `odmor ${s.odmor} s` : null, s.rpe ? `RPE ${s.rpe}` : null, s.uneo_trener ? 'upisao trener' : null, s.napomena].filter(Boolean).join(' · ') || undefined}>
-                {s.minuta ? `${s.minuta} min` : `${s.ponavljanja ?? '-'}${s.kg != null ? ` × ${s.kg} kg` : ''}`}
-                {s.kg_po_ruci ? ' po ruci' : ''}
-                {s.uneo_trener ? <span className="ml-1 text-brand">T</span> : null}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function VezbacDosije({ id }: { id: string }) {
   const nav = useNavigate()
   const [d, setD] = useState<Dosije | null>(null)
   const [greska, setGreska] = useState(false)
   const [tab, setTab] = useState<Tab>('pregled')
   const [prikazano, setPrikazano] = useState(50)
+  const [otvoren, setOtvoren] = useState<Trening | null>(null)
+  const zatvori = useCallback(() => setOtvoren(null), [])
 
   useEffect(() => {
     let otkazano = false
@@ -221,31 +177,12 @@ export default function VezbacDosije({ id }: { id: string }) {
       )}
 
       {tab === 'treninzi' && (
-        <Sekcija naslov="Svi treninzi" desno="Klik na trening otvara svaku seriju">
+        <div>
+          <p className="mb-4 text-sm text-muted-foreground">Treninzi koje je klijent radio kroz FitLink. Klik otvara puls, kalorije i svaku seriju.</p>
           {d.treninzi.length ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {d.treninzi.slice(0, prikazano).map((t) => (
-                <Sklopivo key={t.id}
-                  naslov={<>{t.naslov || t.naziv_dana || (t.dan ? `Dan ${t.dan}` : 'Slobodan trening')}{t.program && <span className="ml-2 text-xs font-normal text-muted-foreground">{t.program}</span>}</>}
-                  podnaslov={
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span>{fmtDMYHM(t.pocetak)}</span>
-                      <span>{trajanje(t.sekundi)}</span>
-                      <span>{mnozina(t.vezbi, 'vežba', 'vežbe', 'vežbi')}, {mnozina(t.serija, 'serija', 'serije', 'serija')}</span>
-                      {t.volumen ? <span>{fmtInt(t.volumen)} kg</span> : null}
-                      {t.puls_prosek ? <span>puls {t.puls_prosek}/{t.puls_max ?? '-'}</span> : null}
-                      {t.kcal ? <span>{fmtInt(t.kcal)} kcal</span> : null}
-                    </span>
-                  }
-                  desno={
-                    <span className="flex flex-col items-end gap-1">
-                      {t.aktivan ? <Oznaka ton="zelena">u toku</Oznaka> : !t.kraj ? <Oznaka ton="zuta">nije završen</Oznaka> : null}
-                      {t.uneo_trener && <Oznaka ton="ljubicasta">upisao trener</Oznaka>}
-                    </span>
-                  }>
-                  {t.napomena && <p className="mb-3 text-sm text-muted-foreground">{t.napomena}</p>}
-                  <TreningDetalji id={t.id} />
-                </Sklopivo>
+                <TreningKartica key={t.id} t={t} otvori={() => setOtvoren(t)} />
               ))}
               {d.treninzi.length > prikazano && (
                 <div className="pt-2 text-center">
@@ -256,7 +193,8 @@ export default function VezbacDosije({ id }: { id: string }) {
               )}
             </div>
           ) : <Prazno>Nema nijedan trening.</Prazno>}
-        </Sekcija>
+          {otvoren && <TreningProzor t={otvoren} zatvori={zatvori} />}
+        </div>
       )}
 
       {tab === 'program' && (
