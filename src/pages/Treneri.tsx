@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Search, RefreshCw, ArrowUp, ArrowDown, ChevronsUpDown, TriangleAlert } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import type { ListTrainer } from '@/lib/types'
-import { fmtDMY, fmtDMYHM, fmtInt, initials, kadAktivan, nazivPlatforme } from '@/lib/format'
+import { fmtDMY, fmtDMYHM, fmtInt, initials, kadAktivan, nazivPlatforme, nazivStudija } from '@/lib/format'
 import { SubBadge } from '@/components/SubBadge'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { PrikazPrekidac, OznakaDugme, type Prikaz } from '@/components/TestNalozi'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak, SortTelefon } from '@/components/ui/mobilna-lista'
 
 type SortKey = 'name' | 'created' | 'athletes'
 
@@ -159,7 +160,7 @@ export default function Treneri() {
         />
       </div>
 
-      <div className="mb-4 relative max-w-sm">
+      <div className="relative mb-3 md:mb-4 md:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
@@ -168,6 +169,18 @@ export default function Treneri() {
           className="pl-9"
         />
       </div>
+
+      <SortTelefon
+        className="mb-3"
+        opcije={[
+          { key: 'created', label: 'Član od' },
+          { key: 'name', label: 'Ime' },
+          { key: 'athletes', label: 'Broj vežbača' },
+        ]}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={onSort}
+      />
 
       {error && !rows ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed py-16 text-center">
@@ -184,7 +197,50 @@ export default function Treneri() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po treneru */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-[92px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">
+              {rows && rows.length > 0 ? 'Nema trenera za tu pretragu.' : 'Još nema trenera.'}
+            </Card>
+          ) : (
+            filtered.map((t) => (
+              <RedKartica key={t.id} onClick={() => nav(`/treneri/${t.id}`, { state: { trainer: t } })}>
+                <div className="flex items-start gap-3">
+                  <Avatar url={t.avatar_url} name={t.full_name} email={t.email} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-foreground">{t.full_name || 'Bez imena'}</div>
+                    <div className="truncate text-xs text-muted-foreground">{t.email || '-'}</div>
+                  </div>
+                  <div className="-mr-1 -mt-1 shrink-0">
+                    <OznakaDugme userId={t.id} isTest={t.is_test} onDone={load} />
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <SubBadge status={t.sub_status} accessUntil={t.sub_access_until} bezKartice={t.proba_bez_kartice} />
+                  {t.studio_name && !nazivStudija(t.studio_name) && (
+                    <span className="text-[11px] text-amber-500">bez imena teretane</span>
+                  )}
+                </div>
+                <PodaciKartice>
+                  <Podatak oznaka="Vežbači">{fmtInt(t.athlete_count)}</Podatak>
+                  <Podatak oznaka="Aktivan">{kadAktivan(t.poslednja_aktivnost ?? t.last_sign_in_at)}</Podatak>
+                  <Podatak oznaka="Od">{fmtDMY(t.created_at)}</Podatak>
+                  {[t.city, nazivStudija(t.studio_name)].filter(Boolean).length > 0 && (
+                    <Podatak>{[t.city, nazivStudija(t.studio_name)].filter(Boolean).join(' / ')}</Podatak>
+                  )}
+                </PodaciKartice>
+              </RedKartica>
+            ))
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -279,7 +335,12 @@ export default function Treneri() {
                       {t.email || '-'}
                     </TableCell>
                     <TableCell className="hidden lg:table-cell text-muted-foreground">
-                      {[t.city, t.studio_name].filter(Boolean).join(' / ') || '-'}
+                      {[t.city, nazivStudija(t.studio_name)].filter(Boolean).join(' / ') || '-'}
+                      {t.studio_name && !nazivStudija(t.studio_name) && (
+                        <div className="text-[11px] text-amber-500" title={`Upisano: ${t.studio_name}`}>
+                          bez imena teretane
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="tabular-nums">{fmtInt(t.athlete_count)}</TableCell>
                     <TableCell>
@@ -318,6 +379,7 @@ export default function Treneri() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
     </div>
   )

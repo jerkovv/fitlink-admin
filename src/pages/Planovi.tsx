@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { PrikazPrekidac, type Prikaz } from '@/components/TestNalozi'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak, SortTelefon } from '@/components/ui/mobilna-lista'
 
 type SortKey = 'name' | 'ukupno' | 'poslato' | 'nacrti' | 'sabloni' | 'poslednji'
 
@@ -99,11 +100,11 @@ function KartaZbir({
   tonUpozorenja?: boolean
 }) {
   return (
-    <Card className="p-5">
+    <Card className="min-w-0 p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <div
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-lg',
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
             tonUpozorenja && broj > 0
               ? 'bg-destructive/10 text-destructive'
               : 'bg-accent text-brand',
@@ -111,11 +112,11 @@ function KartaZbir({
         >
           <Ikona className="h-4 w-4" />
         </div>
-        <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <div className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground sm:text-xs sm:tracking-[0.14em]">
           {naslov}
         </div>
       </div>
-      <div className="mt-3 font-display text-2xl font-bold tabular-nums tracking-tight text-foreground">
+      <div className="mt-3 font-display text-xl font-bold sm:text-2xl tabular-nums tracking-tight text-foreground">
         {fmtInt(broj)}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">{opis}</p>
@@ -215,7 +216,7 @@ export default function Planovi() {
         </Button>
       </div>
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <KartaZbir
           ikona={ClipboardList}
           naslov="Šabloni"
@@ -253,7 +254,7 @@ export default function Planovi() {
         />
       </div>
 
-      <div className="mb-4 relative max-w-sm">
+      <div className="relative mb-3 md:mb-4 md:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
@@ -262,6 +263,21 @@ export default function Planovi() {
           className="pl-9"
         />
       </div>
+
+      <SortTelefon
+        className="mb-3"
+        opcije={[
+          { key: 'ukupno', label: 'Ukupno planova' },
+          { key: 'name', label: 'Ime' },
+          { key: 'sabloni', label: 'Šabloni' },
+          { key: 'poslato', label: 'Poslato' },
+          { key: 'nacrti', label: 'Nacrti' },
+          { key: 'poslednji', label: 'Poslednji plan' },
+        ]}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={onSort}
+      />
 
       {error && !rows ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed py-16 text-center">
@@ -278,7 +294,60 @@ export default function Planovi() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po treneru */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-[92px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">
+              {q ? 'Nema trenera za tu pretragu.' : 'Nema trenera u ovoj grupi.'}
+            </Card>
+          ) : (
+            filtered.map((t) => {
+              const sabloni = t.sablona_treninga + t.sablona_ishrane
+              const poslato = t.programa_poslato + t.ishrane_poslato
+              const nacrti = t.programa_nacrt + t.ishrane_nacrt
+              const bezPlana = Math.max(0, t.vezbaca - t.vezbaca_sa_planom)
+              return (
+                <RedKartica key={t.id} onClick={() => nav(`/planovi/${t.id}`)}>
+                  <div className="flex items-start gap-3">
+                    <Avatar url={t.avatar_url} name={t.full_name} email={t.email} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-foreground">{t.full_name || 'Bez imena'}</div>
+                      <div className="truncate text-xs text-muted-foreground">{t.email}</div>
+                    </div>
+                    {nacrti > 0 && (
+                      <Badge variant="destructive" className="shrink-0">
+                        {fmtInt(nacrti)} {nacrti === 1 ? 'nacrt' : 'nacrta'}
+                      </Badge>
+                    )}
+                  </div>
+                  <PodaciKartice>
+                    <Podatak oznaka="Šabloni">
+                      {fmtInt(sabloni)}{' '}
+                      <span className="text-muted-foreground">
+                        ({t.sablona_treninga}T / {t.sablona_ishrane}I)
+                      </span>
+                    </Podatak>
+                    <Podatak oznaka="Poslato">{fmtInt(poslato)}</Podatak>
+                    <Podatak oznaka="S planom">
+                      {fmtInt(t.vezbaca_sa_planom)} / {fmtInt(t.vezbaca)}
+                    </Podatak>
+                    <Podatak oznaka="Poslednji">{fmtDMY(t.poslednji_plan_at)}</Podatak>
+                  </PodaciKartice>
+                  {bezPlana > 0 && (
+                    <div className="mt-1 text-xs text-destructive">{bezPlana} bez plana</div>
+                  )}
+                </RedKartica>
+              )
+            })
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -388,6 +457,7 @@ export default function Planovi() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
     </div>
   )

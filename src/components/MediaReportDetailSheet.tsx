@@ -23,7 +23,7 @@ function KV({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1.5">
       <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-      <span className="text-right text-sm text-foreground">{value}</span>
+      <span className="min-w-0 break-words text-right text-sm text-foreground">{value}</span>
     </div>
   )
 }
@@ -108,14 +108,14 @@ export function MediaReportDetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       {report && (
         <SheetContent className="max-w-xl">
-          <div className="border-b border-border p-5 pr-12">
+          <div className="shrink-0 border-b border-border p-4 pr-14 sm:p-5 sm:pr-12">
             <SheetTitle className="truncate">{report.exercise_name || 'Vežba'}</SheetTitle>
             <SheetDescription>
               {report.exercise_name_en || 'Prijava slomljenog medija'}
             </SheetDescription>
           </div>
 
-          <div className="flex-1 space-y-6 overflow-y-auto p-5">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <section>
               <div className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 Prijava
@@ -178,7 +178,7 @@ export function MediaReportDetailSheet({
                   <Label>Video URL</Label>
                   <Input value={video} onChange={(e) => setVideo(e.target.value)} />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 [&>button]:grow sm:[&>button]:grow-0">
                   <Button size="sm" onClick={saveMedia} disabled={savingMedia}>
                     {savingMedia ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -209,7 +209,7 @@ export function MediaReportDetailSheet({
                     placeholder="Kratka napomena o obradi..."
                   />
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 [&>button]:grow sm:[&>button]:grow-0">
                   <Button
                     size="sm"
                     onClick={() => resolve('resolved')}

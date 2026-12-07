@@ -1,5 +1,5 @@
 // Zajednicki delovi dosijea trenera i vezbaca (admin_trener_dosije, admin_vezbac_dosije).
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Link2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -22,8 +22,8 @@ export const DANI_U_NEDELJI = ['Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Pe
 
 export function Sekcija({ naslov, desno, children, className }: { naslov: string; desno?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <Card className={cn('p-5', className)}>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+    <Card className={cn('min-w-0 p-4 sm:p-5', className)}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 sm:mb-4">
         <h2 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">{naslov}</h2>
         {desno && <div className="text-xs text-muted-foreground">{desno}</div>}
       </div>
@@ -34,8 +34,8 @@ export function Sekcija({ naslov, desno, children, className }: { naslov: string
 
 export function Brojka({ vrednost, oznaka, dodatno, istaknuto }: { vrednost: ReactNode; oznaka: string; dodatno?: ReactNode; istaknuto?: boolean }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-background/40 p-4">
-      <div className={cn('font-display text-2xl font-bold tabular-nums', istaknuto ? 'text-brand' : 'text-foreground')}>{vrednost}</div>
+    <div className="min-w-0 rounded-xl border border-border bg-background/40 p-3 sm:p-4">
+      <div className={cn('break-words font-display text-xl font-bold tabular-nums sm:text-2xl', istaknuto ? 'text-brand' : 'text-foreground')}>{vrednost}</div>
       <div className="mt-0.5 text-xs text-muted-foreground">{oznaka}</div>
       {dodatno && <div className="mt-1 text-xs text-muted-foreground/80">{dodatno}</div>}
     </div>
@@ -48,16 +48,24 @@ export function Prazno({ children }: { children: ReactNode }) {
 
 export function Tabovi<T extends string>({ tabovi, aktivan, promeni }: { tabovi: { id: T; naziv: string; broj?: number }[]; aktivan: T; promeni: (t: T) => void }) {
   return (
-    <div className="mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none]" role="tablist">
+    // Jedan red koji se lista u stranu (nikad u vise redova); na telefonu ide od ivice do ivice ekrana.
+    <div
+      className="-mx-4 mb-5 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:mb-6 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      role="tablist"
+    >
       {tabovi.map((t) => (
         <button
           key={t.id}
           type="button"
           role="tab"
           aria-selected={aktivan === t.id}
-          onClick={() => promeni(t.id)}
+          onClick={(e) => {
+            promeni(t.id)
+            // Izabran jezicak koji je bio delom van ekrana dovuci u vidno polje.
+            e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+          }}
           className={cn(
-            '-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+            '-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors md:min-h-0',
             aktivan === t.id ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
           )}
         >
@@ -88,15 +96,18 @@ export function Sklopivo({ naslov, podnaslov, desno, children, otvoreno = false 
   return (
     <div className="rounded-xl border border-border bg-background/30">
       <button type="button" onClick={() => setOtvoren((o) => !o)} aria-expanded={otvoren}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left">
+        className="flex min-h-12 w-full items-center gap-3 px-3 py-3 text-left sm:px-4">
         {otvoren ? <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-medium text-foreground">{naslov}</div>
-          {podnaslov && <div className="mt-0.5 text-xs text-muted-foreground">{podnaslov}</div>}
+        {/* Telefon: desni deo ide ispod naslova, da naslov ne bude odsecen. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="break-words font-medium text-foreground sm:truncate">{naslov}</div>
+            {podnaslov && <div className="mt-0.5 text-xs text-muted-foreground">{podnaslov}</div>}
+          </div>
+          {desno && <div className="text-xs text-muted-foreground sm:shrink-0 sm:text-right">{desno}</div>}
         </div>
-        {desno && <div className="shrink-0 text-right text-xs text-muted-foreground">{desno}</div>}
       </button>
-      {otvoren && <div className="border-t border-border px-4 py-4">{children}</div>}
+      {otvoren && <div className="border-t border-border px-3 py-3 sm:px-4 sm:py-4">{children}</div>}
     </div>
   )
 }
@@ -118,7 +129,34 @@ export function ProgramDani({ dani }: { dani: DanPrograma[] }) {
           {d.vezbe.length === 0 ? (
             <Prazno>Dan je prazan.</Prazno>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
+            <>
+            {/* Telefon: vezba po kartici, serije se prelamaju ispod naziva. */}
+            <div className="space-y-2 md:hidden">
+              {d.vezbe.map((v, i) => (
+                <div key={i} className="rounded-lg border border-border p-3">
+                  <div className="flex items-center gap-1.5 font-medium text-foreground">
+                    {v.superset != null && <Link2 className="h-3.5 w-3.5 shrink-0 text-brand" aria-label={`Superset ${v.superset}`} />}
+                    <span className="min-w-0 break-words">{v.naziv ?? 'Nepoznata vežba'}</span>
+                  </div>
+                  {([v.misic, v.oprema].some(Boolean) || v.kg_po_ruci) && (
+                    <div className="text-xs text-muted-foreground">
+                      {[v.misic, v.oprema].filter(Boolean).join(', ')}
+                      {v.kg_po_ruci ? ' · kg po ruci' : ''}
+                    </div>
+                  )}
+                  <div className="mt-2 text-sm tabular-nums">
+                    <SerijeVezbe v={v} />
+                  </div>
+                  {(v.serije[0]?.odmor ?? v.odmor) || v.napomena ? (
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {(v.serije[0]?.odmor ?? v.odmor) ? <span className="tabular-nums">odmor {v.serije[0]?.odmor ?? v.odmor} s</span> : null}
+                      {v.napomena ? <span>{v.napomena}</span> : null}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -142,20 +180,7 @@ export function ProgramDani({ dani }: { dani: DanPrograma[] }) {
                         </div>
                       </td>
                       <td className="px-3 py-2 tabular-nums">
-                        {v.minuta ? (
-                          <span>{v.minuta} min</span>
-                        ) : v.serije.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {v.serije.map((s) => (
-                              <span key={s.br} className="rounded bg-muted px-1.5 py-0.5 text-xs" title={tipSerije(s.tip) ?? undefined}>
-                                {s.ponavljanja ?? '-'}{s.kg != null ? ` × ${s.kg} kg` : ''}
-                                {tipSerije(s.tip) ? <span className="ml-1 text-brand">{tipSerije(s.tip)}</span> : null}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span>{v.serija ?? '-'} × {v.ponavljanja ?? '-'}{v.kg != null ? ` · ${v.kg} kg` : ''}</span>
-                        )}
+                        <SerijeVezbe v={v} />
                       </td>
                       <td className="px-3 py-2 tabular-nums text-muted-foreground">
                         {(v.serije[0]?.odmor ?? v.odmor) ? `${v.serije[0]?.odmor ?? v.odmor} s` : '-'}
@@ -166,8 +191,24 @@ export function ProgramDani({ dani }: { dani: DanPrograma[] }) {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
+      ))}
+    </div>
+  )
+}
+
+function SerijeVezbe({ v }: { v: VezbaPlan }) {
+  if (v.minuta) return <span>{v.minuta} min</span>
+  if (!v.serije.length) return <span>{v.serija ?? '-'} × {v.ponavljanja ?? '-'}{v.kg != null ? ` · ${v.kg} kg` : ''}</span>
+  return (
+    <div className="flex flex-wrap gap-1">
+      {v.serije.map((s) => (
+        <span key={s.br} className="rounded bg-muted px-1.5 py-0.5 text-xs" title={tipSerije(s.tip) ?? undefined}>
+          {s.ponavljanja ?? '-'}{s.kg != null ? ` × ${s.kg} kg` : ''}
+          {tipSerije(s.tip) ? <span className="ml-1 text-brand">{tipSerije(s.tip)}</span> : null}
+        </span>
       ))}
     </div>
   )
@@ -250,9 +291,16 @@ export function rsd(n: number | null | undefined): string {
 }
 
 // Jednostavna tabela sa zaglavljem i redovima; siroka ide u svoj okvir sa skrolom.
-export function Tabela({ kolone, children, minSirina = 640 }: { kolone: string[]; children: ReactNode; minSirina?: number }) {
+// slozi: na telefonu (ispod md) svaki red postaje kartica, natpis kolone stoji ispred vrednosti.
+// Bez slozi radi tacno kao ranije (skrol u stranu). Raspored je u index.css (.tabela-slozi).
+export function Tabela({ kolone, children, minSirina = 640, slozi = false }: { kolone: string[]; children: ReactNode; minSirina?: number; slozi?: boolean }) {
+  const id = 'tb' + useId().replace(/[^a-zA-Z0-9]/g, '')
+  const natpisi = slozi
+    ? `@media (max-width: 767px){${kolone.map((k, i) => `.${id} td:nth-child(${i + 1})::before{content:${JSON.stringify(k)}}`).join('')}}`
+    : null
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className={cn('overflow-x-auto rounded-lg border border-border', slozi && `tabela-slozi ${id}`)}>
+      {natpisi && <style>{natpisi}</style>}
       <table className="w-full text-sm" style={{ minWidth: minSirina }}>
         <thead>
           <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">

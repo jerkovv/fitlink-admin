@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Menu, X, LogOut } from 'lucide-react'
 import { NAV_ITEMS } from '@/lib/nav'
@@ -29,7 +29,8 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              // Na telefonu visi red (44px) za prst, na racunaru kao ranije.
+              'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors lg:min-h-0 lg:text-sm',
               isActive
                 ? 'bg-accent text-accent-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -66,11 +67,42 @@ export function AdminLayout() {
   const { user, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const location = useLocation()
+  const zatvoriRef = useRef<HTMLButtonElement>(null)
+  const meniRef = useRef<HTMLButtonElement>(null)
 
   // Zatvori mobilni drawer na svaku promenu rute.
   useEffect(() => {
     setOpen(false)
   }, [location.pathname])
+
+  // Otvoren meni: Escape zatvara, strana ispod se ne pomera, fokus ide na dugme za zatvaranje
+  // i vraca se na dugme menija kad se zatvori.
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', esc)
+    const staro = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    zatvoriRef.current?.focus()
+    const meni = meniRef.current
+    return () => {
+      window.removeEventListener('keydown', esc)
+      document.body.style.overflow = staro
+      meni?.focus({ preventScroll: true })
+    }
+  }, [open])
+
+  // Sirok ekran: meni nema smisla, zatvori ga ako je ostao otvoren posle okretanja ekrana.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const promena = () => {
+      if (mq.matches) setOpen(false)
+    }
+    mq.addEventListener('change', promena)
+    return () => mq.removeEventListener('change', promena)
+  }, [])
 
   return (
     <div className="min-h-screen">
@@ -85,26 +117,32 @@ export function AdminLayout() {
         <SidebarFooter />
       </aside>
 
-      {/* Mobilni drawer */}
+      {/* Mobilni drawer: ceo meni sa leve strane */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Meni">
           <div
-            className="absolute inset-0 bg-black/40"
+            data-slot="nav-drawer-overlay"
+            className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
             aria-hidden
           />
-          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col border-r border-border bg-background">
-            <div className="flex h-16 items-center justify-between px-5">
+          <aside
+            data-slot="nav-drawer"
+            className="absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col border-r border-border bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] shadow-2xl"
+          >
+            <div className="flex h-14 shrink-0 items-center justify-between pl-5 pr-2">
               <Wordmark />
               <button
+                ref={zatvoriRef}
+                type="button"
                 onClick={() => setOpen(false)}
-                className="text-muted-foreground hover:text-foreground"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Zatvori meni"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto py-2">
+            <div className="flex-1 overflow-y-auto overscroll-contain py-2">
               <NavList onNavigate={() => setOpen(false)} />
             </div>
             <SidebarFooter />
@@ -113,25 +151,34 @@ export function AdminLayout() {
       )}
 
       {/* Glavna kolona */}
-      <div className="flex min-h-screen flex-col lg:pl-60">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8">
-          <button
-            className="text-muted-foreground hover:text-foreground lg:hidden"
-            onClick={() => setOpen(true)}
-            aria-label="Otvori meni"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
-            <Button variant="outline" size="sm" onClick={signOut}>
-              <LogOut className="h-4 w-4" />
-              Odjava
-            </Button>
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-60">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur">
+          <div className="flex h-14 items-center gap-2 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] lg:h-16 lg:gap-3 lg:px-8">
+            <button
+              ref={meniRef}
+              type="button"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Otvori meni"
+              aria-expanded={open}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <NavLink to="/" className="flex h-10 items-center lg:hidden" aria-label="FitLink Admin, pregled">
+              <Wordmark />
+            </NavLink>
+            <div className="ml-auto flex items-center gap-3">
+              <span className="hidden text-sm text-muted-foreground sm:inline">{user?.email}</span>
+              {/* Na telefonu je odjava u meniju, da traka ostane cista. */}
+              <Button variant="outline" size="sm" onClick={signOut} className="hidden sm:inline-flex">
+                <LogOut className="h-4 w-4" />
+                Odjava
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

@@ -61,3 +61,20 @@ export function initials(name?: string | null, email?: string | null): string {
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase()
   return src.slice(0, 2).toUpperCase()
 }
+
+// Treneri su upisivali vrstu mesta ("teretana", "studio") ili "nista" umesto imena teretane.
+// Isti spisak kao na webu (fitlinkbalkan src/lib/nazivStudija.ts).
+const OPSTI_NAZIVI = new Set([
+  'teretana', 'teretane', 'studio', 'studija', 'studijo', 'gym', 'fitness', 'fitnes',
+  'fitness centar', 'fitnes centar', 'sportski centar', 'sala', 'klub', 'nista', 'ništa',
+  'nema', 'nemam', 'ne', 'x', '-', '--', '/', '.', 'privatno', 'samostalno', 'online',
+  'studio / teretana', 'studio/teretana', 'teretana / studio', 'teretana/studio',
+])
+
+/** Ime teretane za prikaz; null ako je upisana samo vrsta mesta ili nista. */
+export function nazivStudija(naziv: string | null | undefined): string | null {
+  const t = naziv?.trim()
+  if (!t) return null
+  const n = t.toLowerCase().replace(/\s+/g, ' ')
+  return OPSTI_NAZIVI.has(n) || n.length < 2 ? null : t
+}

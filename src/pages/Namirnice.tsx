@@ -17,11 +17,12 @@ import {
 } from '@/components/ui/table'
 import { FoodEditSheet } from '@/components/FoodEditSheet'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica } from '@/components/ui/mobilna-lista'
 
 const PAGE = 50
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background md:h-9'
 
 type Status = 'all' | 'pending' | 'approved'
 
@@ -244,7 +245,7 @@ export default function Namirnice() {
             {pendingCount > 0 ? ` ${pendingCount} na čekanju.` : ''}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:grow sm:[&>button]:grow-0">
           <Button variant="outline" size="sm" onClick={reload} disabled={loading}>
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             Osveži
@@ -256,11 +257,12 @@ export default function Namirnice() {
         </div>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      {/* Telefon: dva filtera jedan pored drugog, pretraga ispod preko cele sirine. */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className={cn(selectCls, 'w-auto min-w-[160px] max-w-[220px]')}
+          className={cn(selectCls, 'min-w-0 sm:w-auto sm:min-w-[160px] sm:max-w-[220px]')}
           aria-label="Kategorija"
         >
           <option value="">Sve kategorije</option>
@@ -273,7 +275,7 @@ export default function Namirnice() {
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as Status)}
-          className={cn(selectCls, 'w-auto min-w-[150px]')}
+          className={cn(selectCls, 'min-w-0 sm:w-auto sm:min-w-[150px]')}
           aria-label="Status"
         >
           {statusOptions.map((o) => (
@@ -282,7 +284,7 @@ export default function Namirnice() {
             </option>
           ))}
         </select>
-        <div className="relative min-w-[180px] flex-1 max-w-sm">
+        <div className="relative col-span-2 sm:min-w-[180px] sm:max-w-sm sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
@@ -309,7 +311,71 @@ export default function Namirnice() {
         </Card>
       ) : (
         <>
-          <Card className="overflow-hidden p-0">
+          {/* Telefon: kartica po namirnici; odobravanje je pravo dugme, ne skriveno iza hovera. */}
+          <MobilnaLista>
+            {loading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-[84px] animate-pulse rounded-xl border border-border bg-card" />
+              ))
+            ) : rows.length === 0 ? (
+              <Card className="py-12 text-center text-sm text-muted-foreground">
+                {status === 'pending' ? 'Nema namirnica na čekanju.' : 'Nema namirnica za taj filter.'}
+              </Card>
+            ) : (
+              rows.map((it) => (
+                <RedKartica key={it.id} onClick={() => openEdit(it)}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-foreground">{it.name}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {it.category}
+                        {status === 'pending' && it.created_by && proposerNames[it.created_by]
+                          ? ` · ${proposerNames[it.created_by]}`
+                          : ''}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="font-medium tabular-nums text-foreground">
+                        {fmtG(it.kcal_per_100g)} <span className="text-xs font-normal text-muted-foreground">kcal</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <MacroChip label="P" value={it.protein_per_100g} />
+                    <MacroChip label="UH" value={it.carbs_per_100g} />
+                    <MacroChip label="M" value={it.fat_per_100g} />
+                    {it.is_vegan && <Tag>Vegan</Tag>}
+                    {it.is_gluten_free && <Tag>Bez glutena</Tag>}
+                    {it.is_posno && <Tag>Posno</Tag>}
+                    {it.za_trenera && <Tag muted>Trener</Tag>}
+                    {it.is_global ? (
+                      <span className="ml-auto inline-flex items-center whitespace-nowrap rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-200">
+                        Odobrena
+                      </span>
+                    ) : (
+                      <span className="ml-auto inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200">
+                        Na čekanju
+                      </span>
+                    )}
+                  </div>
+                  {!it.is_global && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 w-full"
+                      disabled={approvingId === it.id}
+                      onClick={(e) => approveFood(it, e)}
+                    >
+                      {approvingId === it.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                      Postavi kao globalnu
+                    </Button>
+                  )}
+                </RedKartica>
+              ))
+            )}
+          </MobilnaLista>
+
+          <Card className="hidden overflow-hidden p-0 md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -431,7 +497,7 @@ export default function Namirnice() {
 
           {hasMore && !loading && (
             <div className="mt-4 flex justify-center">
-              <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
+              <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore} className="w-full sm:w-auto">
                 {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
                 Učitaj još
               </Button>

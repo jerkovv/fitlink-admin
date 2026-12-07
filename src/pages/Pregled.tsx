@@ -66,14 +66,14 @@ function SectionLabel({ children }: { children: ReactNode }) {
 
 function HeroKpi({ label, value, icon: Icon }: { label: string; value: string; icon: LucideIcon }) {
   return (
-    <Card className="p-5">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-brand">
+    <Card className="min-w-0 p-4 sm:p-5">
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-brand sm:h-10 sm:w-10">
         <Icon className="h-5 w-5" />
       </div>
-      <div className="mt-4 font-display text-3xl font-bold leading-none tracking-tight tabular-nums text-foreground">
+      <div className="mt-3 break-words font-display text-2xl font-bold leading-none tracking-tight tabular-nums text-foreground sm:mt-4 sm:text-3xl">
         {value}
       </div>
-      <div className="mt-2 text-sm font-medium text-muted-foreground">{label}</div>
+      <div className="mt-2 text-xs font-medium text-muted-foreground sm:text-sm">{label}</div>
     </Card>
   )
 }
@@ -90,11 +90,11 @@ function MiniStat({
   warn?: boolean
 }) {
   return (
-    <Card className={cn('p-4', warn && 'border-amber-300 bg-amber-50')}>
+    <Card className={cn('min-w-0 p-3.5 sm:p-4', warn && 'border-amber-300 bg-amber-50')}>
       <div className="flex items-center justify-between gap-2">
         <div
           className={cn(
-            'font-display text-2xl font-bold tracking-tight tabular-nums',
+            'font-display text-xl font-bold tracking-tight tabular-nums sm:text-2xl',
             warn ? 'text-amber-700' : 'text-foreground',
           )}
         >
@@ -111,7 +111,7 @@ function MiniStat({
 
 function SkelCard({ big = false }: { big?: boolean }) {
   return (
-    <Card className={big ? 'p-5' : 'p-4'}>
+    <Card className={big ? 'p-4 sm:p-5' : 'p-3.5 sm:p-4'}>
       {big && <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />}
       <div
         className={cn('animate-pulse rounded bg-muted', big ? 'mt-4 h-8 w-24' : 'h-7 w-16')}
@@ -123,8 +123,8 @@ function SkelCard({ big = false }: { big?: boolean }) {
 
 function SkeletonDashboard() {
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkelCard key={i} big />
         ))}
@@ -132,7 +132,7 @@ function SkeletonDashboard() {
       {/* Rezervisi visinu SectionLabel-a da nema skoka kad podaci stignu. */}
       <div>
         <div className="mb-3 h-4 w-28 animate-pulse rounded bg-muted" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
             <SkelCard key={i} />
           ))}
@@ -140,7 +140,7 @@ function SkeletonDashboard() {
       </div>
       <div>
         <div className="mb-3 h-4 w-28 animate-pulse rounded bg-muted" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <SkelCard key={i} />
           ))}
@@ -171,9 +171,9 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 function Dashboard({ stats }: { stats: Stats }) {
   const reportsWarn = stats.open_media_reports > 0
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* HERO */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <HeroKpi label="Treneri" value={fmtInt(stats.trainers_total)} icon={Users} />
         <HeroKpi label="Vežbači" value={fmtInt(stats.athletes_total)} icon={Dumbbell} />
         <HeroKpi label="Aktivne pretplate" value={fmtInt(stats.subs_active_total)} icon={CreditCard} />
@@ -183,7 +183,7 @@ function Dashboard({ stats }: { stats: Stats }) {
       {/* PRETPLATE */}
       <div>
         <SectionLabel>Pretplate</SectionLabel>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           <MiniStat label="U probnom periodu" value={fmtInt(stats.subs_trialing)} icon={Hourglass} />
           <MiniStat label="Plaćene aktivne" value={fmtInt(stats.subs_paid)} icon={BadgeCheck} />
           <MiniStat label="Mesečne" value={fmtInt(stats.subs_monthly)} icon={Calendar} />
@@ -199,7 +199,7 @@ function Dashboard({ stats }: { stats: Stats }) {
       {/* AKTIVNOST + OSTALO */}
       <div>
         <SectionLabel>Aktivnost i ostalo</SectionLabel>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <MiniStat label="Novi treneri (7 dana)" value={fmtInt(stats.new_trainers_7d)} icon={UserPlus} />
           <MiniStat label="Novi vežbači (7 dana)" value={fmtInt(stats.new_athletes_7d)} icon={Activity} />
           <MiniStat label="Vežbi u bazi" value={fmtInt(stats.exercises_total)} icon={Dumbbell} />
@@ -239,7 +239,7 @@ export default function Pregled() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-5 flex items-start justify-between gap-4 sm:mb-6">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Pregled</h1>
           <p className="mt-1 text-sm text-muted-foreground">Ključne metrike i stanje platforme.</p>

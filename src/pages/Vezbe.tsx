@@ -47,12 +47,13 @@ import {
 } from '@/components/ui/table'
 import { ExerciseEditSheet } from '@/components/ExerciseEditSheet'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak } from '@/components/ui/mobilna-lista'
 
 const PAGE = 50
 const DEFAULT_GROUP = 'grudi'
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background md:h-9'
 
 // Server-side upit: uvek scope-ovan na grupu (nikad svih 4699), pretraga po name/name_en.
 async function queryExercises(group: string, q: string, pageIdx: number) {
@@ -112,8 +113,9 @@ function SortableRow({ ex }: { ex: Exercise }) {
         isDragging && 'z-10 shadow-lg',
       )}
     >
+      {/* Rucka je 40px na telefonu da je prst pogodi; touch-none pusta prevlacenje umesto skrola. */}
       <button
-        className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+        className="-my-1 -ml-1 flex h-10 w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground active:cursor-grabbing active:bg-muted md:m-0 md:h-auto md:w-auto"
         {...attributes}
         {...listeners}
         aria-label="Prevuci"
@@ -292,10 +294,10 @@ export default function Vezbe() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <div className="text-xs leading-relaxed text-amber-800">
             <span className="font-semibold">Režim preuređivanja - {groupLabel}.</span> Prevuci vežbe;
-            sačuvane pozicije se zaključavaju (🔒) i ostaju iznad auto-rangiranih. Zaključane vežbe
+            sačuvane pozicije se zaključavaju (<Lock className="inline h-3 w-3 align-[-1px]" aria-label="katanac" />) i ostaju iznad auto-rangiranih. Zaključane vežbe
             zadržavaju ručnu poziciju; ostale se auto-rangiraju po korišćenju.
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:grow sm:[&>button]:grow-0">
             <Button variant="outline" size="sm" onClick={() => setReorder(false)} disabled={savingOrder}>
               Otkaži
             </Button>
@@ -310,7 +312,7 @@ export default function Vezbe() {
           <select
             value={group}
             onChange={(e) => setGroup(e.target.value)}
-            className={cn(selectCls, 'w-auto min-w-[160px]')}
+            className={cn(selectCls, 'w-full sm:w-auto sm:min-w-[160px]')}
             aria-label="Mišićna grupa"
           >
             {MUSCLE_OPTIONS.map((o) => (
@@ -319,7 +321,7 @@ export default function Vezbe() {
               </option>
             ))}
           </select>
-          <div className="relative min-w-[200px] flex-1 max-w-sm">
+          <div className="relative w-full sm:min-w-[200px] sm:max-w-sm sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q}
@@ -368,7 +370,46 @@ export default function Vezbe() {
         </DndContext>
       ) : (
         <>
-          <Card className="overflow-hidden p-0">
+          {/* Telefon: kartica po vezbi */}
+          <MobilnaLista>
+            {loading ? (
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-[68px] animate-pulse rounded-xl border border-border bg-card" />
+              ))
+            ) : rows.length === 0 ? (
+              <Card className="py-12 text-center text-sm text-muted-foreground">
+                {debouncedQ ? 'Nema vežbi za tu pretragu.' : 'Nema vežbi u ovoj grupi.'}
+              </Card>
+            ) : (
+              rows.map((ex) => (
+                <RedKartica
+                  key={ex.id}
+                  onClick={() => {
+                    setSelected(ex)
+                    setSheetOpen(true)
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <Thumb url={ex.thumbnail_url} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-foreground">{ex.name}</div>
+                      {ex.name_en && <div className="truncate text-xs text-muted-foreground">{ex.name_en}</div>}
+                      <PodaciKartice className="mt-1">
+                        <Podatak>{equipLabel(ex.equipment)}</Podatak>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          {ex.popularity_locked && <Lock className="h-3 w-3 text-brand" aria-label="Zaključana pozicija" />}
+                          <span className="text-foreground/90">{fmtInt(ex.popularity)}</span>
+                        </span>
+                        <MediaStatus ex={ex} />
+                      </PodaciKartice>
+                    </div>
+                  </div>
+                </RedKartica>
+              ))
+            )}
+          </MobilnaLista>
+
+          <Card className="hidden overflow-hidden p-0 md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -448,7 +489,7 @@ export default function Vezbe() {
 
           {hasMore && !loading && (
             <div className="mt-4 flex justify-center">
-              <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore}>
+              <Button variant="outline" size="sm" onClick={loadMore} disabled={loadingMore} className="w-full sm:w-auto">
                 {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
                 Učitaj još
               </Button>

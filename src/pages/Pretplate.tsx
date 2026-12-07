@@ -38,6 +38,7 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak, SortTelefon } from '@/components/ui/mobilna-lista'
 
 type Tone = 'gray' | 'amber' | 'green' | 'red'
 const TONES: Record<Tone, string> = {
@@ -95,7 +96,7 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
 ]
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm md:h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
 
 const DAY = 86400000
 const isoFrom = (ms: number): string => new Date(ms).toISOString()
@@ -381,8 +382,8 @@ export default function Pretplate() {
         </Button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[200px] flex-1 max-w-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-3 md:mb-4">
+        <div className="relative w-full md:w-auto md:min-w-[200px] md:max-w-sm md:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
@@ -394,7 +395,7 @@ export default function Pretplate() {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as FilterKey)}
-          className={cn(selectCls, 'w-auto min-w-[160px]')}
+          className={cn(selectCls, 'min-w-[160px] flex-1 md:w-auto md:flex-none')}
           aria-label="Filter po statusu"
         >
           {FILTERS.map((o) => (
@@ -404,6 +405,17 @@ export default function Pretplate() {
           ))}
         </select>
       </div>
+
+      <SortTelefon
+        className="mb-3"
+        opcije={[
+          { key: 'access', label: 'Važi do' },
+          { key: 'status', label: 'Status' },
+        ]}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={onSort}
+      />
 
       {error && !rows ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed py-16 text-center">
@@ -420,7 +432,46 @@ export default function Pretplate() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po treneru, dodir otvara detalj */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-[84px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">
+              {rows && rows.length > 0 ? 'Nema rezultata za taj filter.' : 'Još nema trenera.'}
+            </Card>
+          ) : (
+            filtered.map((r) => (
+              <RedKartica key={r.trainer_id} onClick={() => openRow(r)}>
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate font-medium text-foreground">{r.full_name || 'Bez imena'}</span>
+                      {r.admin_note ? (
+                        <StickyNote className="h-3.5 w-3.5 shrink-0 text-brand" aria-label="Ima napomenu" />
+                      ) : null}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">{r.email}</div>
+                  </div>
+                  <div className="shrink-0">
+                    <StatusPill row={r} />
+                  </div>
+                </div>
+                <PodaciKartice>
+                  <Podatak oznaka="Plan">{planLabel(r.plan)}</Podatak>
+                  <Podatak oznaka="Važi do">{fmtDMY(r.access_until)}</Podatak>
+                  {r.last_payment_at && <Podatak oznaka="Naplata">{fmtDMY(r.last_payment_at)}</Podatak>}
+                  {r.stripe_customer_id && <Podatak>Stripe</Podatak>}
+                </PodaciKartice>
+              </RedKartica>
+            ))
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -519,13 +570,14 @@ export default function Pretplate() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
 
       {/* Detalj + override (slide-over) */}
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelectedId(null)}>
         {selected && (
           <SheetContent onInteractOutside={(e) => pending && e.preventDefault()}>
-            <div className="border-b border-border p-5 pr-12">
+            <div className="shrink-0 border-b border-border p-4 pr-14 sm:p-5 sm:pr-12">
               <SheetTitle>{selected.full_name || 'Bez imena'}</SheetTitle>
               <SheetDescription>{selected.email || 'Bez email-a'}</SheetDescription>
               <div className="mt-2">
@@ -533,7 +585,7 @@ export default function Pretplate() {
               </div>
             </div>
 
-            <div className="flex-1 space-y-6 overflow-y-auto p-5">
+            <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
                 <span className="font-semibold">Ručni override.</span> Za trenere sa aktivnom Stripe
                 pretplatom, Stripe (webhook) je izvor istine i može pregaziti ručnu izmenu pri sledećem
@@ -596,7 +648,7 @@ export default function Pretplate() {
                 <button
                   type="button"
                   onClick={() => setShowAdvanced((v) => !v)}
-                  className="flex items-center gap-1 text-sm font-semibold text-foreground"
+                  className="-my-2 flex min-h-10 items-center gap-1 text-sm font-semibold text-foreground md:my-0 md:min-h-0"
                 >
                   {showAdvanced ? (
                     <ChevronDown className="h-4 w-4" />
@@ -642,7 +694,7 @@ export default function Pretplate() {
                         placeholder="Razlog override-a (gratis, reklamacija...)"
                       />
                     </div>
-                    <Button size="sm" onClick={() => applyCustom(selected)}>
+                    <Button size="sm" className="w-full sm:w-auto" onClick={() => applyCustom(selected)}>
                       Primeni izmenu
                     </Button>
                   </div>

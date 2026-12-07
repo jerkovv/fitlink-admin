@@ -18,11 +18,12 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { PrikazPrekidac, OznakaDugme, type Prikaz } from '@/components/TestNalozi'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak, SortTelefon } from '@/components/ui/mobilna-lista'
 
 type SortKey = 'name' | 'workouts' | 'joined'
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm md:h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
 
 // '__none__' = bez trenera; '' = svi treneri.
 const NO_TRAINER = '__none__'
@@ -164,8 +165,8 @@ export default function Vezbaci() {
         />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[200px] flex-1 max-w-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-2 md:mb-4 md:gap-3">
+        <div className="relative w-full md:w-auto md:min-w-[200px] md:max-w-sm md:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={q}
@@ -177,7 +178,7 @@ export default function Vezbaci() {
         <select
           value={trainerFilter}
           onChange={(e) => setTrainerFilter(e.target.value)}
-          className={cn(selectCls, 'w-auto min-w-[180px] max-w-[240px]')}
+          className={cn(selectCls, 'md:w-auto md:min-w-[180px] md:max-w-[240px]')}
           aria-label="Filter po treneru"
         >
           <option value="">Svi treneri</option>
@@ -189,6 +190,18 @@ export default function Vezbaci() {
           ))}
         </select>
       </div>
+
+      <SortTelefon
+        className="mb-3"
+        opcije={[
+          { key: 'joined', label: 'Član od' },
+          { key: 'name', label: 'Ime' },
+          { key: 'workouts', label: 'Broj treninga' },
+        ]}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={onSort}
+      />
 
       {error && !rows ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed py-16 text-center">
@@ -205,7 +218,43 @@ export default function Vezbaci() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po vezbacu */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-[92px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">
+              {rows && rows.length > 0 ? 'Nema vežbača za taj filter.' : 'Još nema vežbača.'}
+            </Card>
+          ) : (
+            filtered.map((a) => (
+              <RedKartica key={a.id} onClick={() => nav(`/vezbaci/${a.id}`, { state: { athlete: a } })}>
+                <div className="flex items-start gap-3">
+                  <Avatar url={a.avatar_url} name={a.full_name} email={a.email} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-foreground">{a.full_name || 'Bez imena'}</div>
+                    <div className="truncate text-xs text-muted-foreground">{a.email || '-'}</div>
+                  </div>
+                  <div className="-mr-1 -mt-1 shrink-0">
+                    <OznakaDugme userId={a.id} isTest={a.is_test} onDone={load} />
+                  </div>
+                </div>
+                <PodaciKartice>
+                  <Podatak oznaka="Trener">{a.trainer_name || '-'}</Podatak>
+                  <Podatak oznaka="Treninga">{fmtInt(a.workouts_done)}</Podatak>
+                  <Podatak oznaka="Poslednji">{fmtDMY(a.last_workout)}</Podatak>
+                  <Podatak oznaka="Od">{fmtDMY(a.joined_at)}</Podatak>
+                  {a.goal && <Podatak oznaka="Cilj">{goalLabel(a.goal)}</Podatak>}
+                </PodaciKartice>
+              </RedKartica>
+            ))
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -313,6 +362,7 @@ export default function Vezbaci() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
     </div>
   )

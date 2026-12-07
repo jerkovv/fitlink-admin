@@ -443,13 +443,23 @@ function Inbox({ ja, email, onOdjava }: { ja: LunoAgent; email: string | null; o
   const nemaIzabranogSajta = sajtovi !== null && sviId.length > 0 && !filterId.length
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-7rem)] min-h-[460px] max-w-7xl flex-col lg:h-[calc(100dvh-8rem)]">
+    // Telefon: visina ide do dna ekrana (traka 3.5rem + razmaci strane + iseckane ivice), pa cet
+    // radi kao aplikacija: spisak, pa otvoren razgovor preko cele sirine sa dugmetom nazad.
+    // Otvoren razgovor na telefonu pokriva i razmake strane: od trake do dna ekrana.
+    <div
+      className={cn(
+        'mx-auto flex min-h-[420px] max-w-7xl flex-col md:h-[calc(100dvh-7rem)] lg:h-[calc(100dvh-8rem)]',
+        izabran
+          ? '-mb-[calc(1.5rem+env(safe-area-inset-bottom))] -mt-5 h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] md:mb-0 md:mt-0'
+          : 'h-[calc(100dvh-6.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+      )}
+    >
       <div className={cn('mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1', izabran && 'hidden md:flex')}>
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">Podrška</h1>
           <p className="mt-1 text-sm text-muted-foreground">Poruke iz aplikacije i sa fitlink.rs, preko Luno Chat-a.</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span
             className={cn('h-1.5 w-1.5 rounded-full', uzivo ? 'bg-green-500' : 'bg-amber-500')}
             aria-hidden
@@ -462,14 +472,15 @@ function Inbox({ ja, email, onOdjava }: { ja: LunoAgent; email: string | null; o
           <button
             type="button"
             onClick={onOdjava}
-            className="rounded underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex min-h-10 items-center rounded underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-0"
           >
             Odjavi Luno
           </button>
         </div>
       </div>
 
-      <Card className="flex min-h-0 flex-1 overflow-hidden">
+      {/* Otvoren razgovor na telefonu ide od ivice do ivice, bez okvira sa strane. */}
+      <Card className={cn('flex min-h-0 flex-1 overflow-hidden', izabran && '-mx-4 rounded-none border-0 md:mx-0 md:rounded-xl md:border')}>
         {/* Lista */}
         <section
           aria-label="Razgovori"
@@ -557,8 +568,8 @@ function Inbox({ ja, email, onOdjava }: { ja: LunoAgent; email: string | null; o
               <Detalji conv={izabran} />
             </aside>
             <Sheet open={detaljiOtvoreni} onOpenChange={setDetaljiOtvoreni}>
-              <SheetContent className="max-w-sm overflow-y-auto xl:hidden">
-                <div className="border-b border-border px-5 py-4 pr-12">
+              <SheetContent className="overflow-y-auto overscroll-contain sm:max-w-sm xl:hidden">
+                <div className="border-b border-border px-5 py-4 pr-14">
                   <SheetTitle>Detalji</SheetTitle>
                   <SheetDescription>{imePosetioca(izabran.visitors)}</SheetDescription>
                 </div>
@@ -598,7 +609,7 @@ function Cip({
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
+        'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors md:h-8 md:px-3 md:text-xs',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         on
           ? 'border-transparent bg-accent text-accent-foreground'
@@ -622,7 +633,7 @@ function Segment({ on, onClick, children }: { on: boolean; onClick: () => void; 
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'h-7 rounded-md text-xs font-medium transition-colors',
+        'h-10 rounded-md text-[13px] font-medium transition-colors md:h-7 md:text-xs',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         on ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
       )}
@@ -891,11 +902,11 @@ function Razgovor({
 
   return (
     <section aria-label="Razgovor" className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+      <header className="flex items-center gap-2 border-b border-border px-2 py-2 sm:px-4 sm:py-2.5">
         <button
           type="button"
           onClick={onNazad}
-          className="-ml-1 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+          className="-ml-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           aria-label="Nazad na razgovore"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -922,7 +933,7 @@ function Razgovor({
               ))}
           </div>
         </div>
-        <Button variant="ghost" size="icon" className="xl:hidden" onClick={onDetalji} aria-label="Detalji posetioca">
+        <Button variant="ghost" size="icon" className="shrink-0 xl:hidden" onClick={onDetalji} aria-label="Detalji posetioca">
           <Info className="h-4 w-4" />
         </Button>
         <Button
@@ -948,7 +959,7 @@ function Razgovor({
         </Button>
       </header>
 
-      <div ref={teloRef} onScroll={naSkrol} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5">
+      <div ref={teloRef} onScroll={naSkrol} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
         {!ucitano ? (
           <div className="flex justify-center py-10">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Učitava se" />
@@ -1160,7 +1171,7 @@ function Pisanje({ conv, ja, onPoslato }: { conv: LunoConversation; ja: LunoAgen
 
   const id = `podrska-odgovor-${conv.id}`
   return (
-    <footer className="border-t border-border p-3">
+    <footer className="border-t border-border p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:p-3">
       <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 focus-within:ring-2 focus-within:ring-ring">
         <label htmlFor={id} className="sr-only">
           Odgovor
@@ -1179,7 +1190,8 @@ function Pisanje({ conv, ja, onPoslato }: { conv: LunoConversation; ja: LunoAgen
           {salje ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 px-1">
+      {/* Na telefonu red ispod polja postoji samo kad ima greske, da ne jede visinu. */}
+      <div className={cn('mt-1.5 items-center justify-between gap-2 px-1', greska ? 'flex' : 'hidden sm:flex')}>
         {greska ? (
           <p role="alert" className="text-xs text-red-600">
             {greska}

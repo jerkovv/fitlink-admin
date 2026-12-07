@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import DnevnikMejlova from '@/pages/DnevnikMejlova'
+import { MobilnaLista, RedKartica } from '@/components/ui/mobilna-lista'
 
 // Mejlovi povratka: trener je potvrdio nalog a nije pokrenuo pretplatu.
 // Mejl 1 ide 3 sata posle potvrde, mejl 2 tri dana kasnije. Podaci dolaze iz
@@ -228,7 +229,7 @@ function PovratakTrenera() {
               Klik, pokrenuta proba i naplata su tačni.
             </p>
             {imaTest && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted-foreground md:min-h-0">
                 <input
                   type="checkbox"
                   className="h-4 w-4 rounded border-input"
@@ -240,7 +241,44 @@ function PovratakTrenera() {
             )}
           </div>
 
-          <Card className="overflow-hidden p-0">
+          {/* Telefon: kartica po treneru, oba mejla jedan pored drugog, ishod ispod */}
+          <MobilnaLista>
+            {loading && !rows ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="h-[150px] animate-pulse rounded-xl border border-border bg-card" />
+              ))
+            ) : vidljivi.length === 0 ? (
+              <Card className="px-4 py-12 text-center text-sm text-muted-foreground">
+                Još nijedan mejl nije poslat. Prvi ide trener koji potvrdi nalog a za 3 sata ne pokrene pretplatu.
+              </Card>
+            ) : (
+              vidljivi.map((r) => (
+                <RedKartica key={r.trainer_id}>
+                  <div className="flex items-center gap-2">
+                    <span className="truncate font-medium text-foreground">{r.full_name || 'Bez imena'}</span>
+                    {r.test_nalog && <Znacka tone="gray">Proba</Znacka>}
+                  </div>
+                  <div className="truncate text-xs text-muted-foreground">{r.email || '-'}</div>
+                  <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">Potvrdio {fmtDT(r.potvrdio_at)}</div>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Mejl 1</div>
+                      <StanjeMejla poslat={r.m1_poslat} otvoren={r.m1_otvoren} klik={r.m1_klik} bezPotvrde={r.m1_bez_potvrde} greska={r.m1_greska} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Mejl 2</div>
+                      <StanjeMejla poslat={r.m2_poslat} otvoren={r.m2_otvoren} klik={r.m2_klik} bezPotvrde={r.m2_bez_potvrde} greska={r.m2_greska} />
+                    </div>
+                  </div>
+                  <div className="mt-3 border-t border-border pt-2">
+                    <Ishod r={r} />
+                  </div>
+                </RedKartica>
+              ))
+            )}
+          </MobilnaLista>
+
+          <Card className="hidden overflow-hidden p-0 md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -346,7 +384,7 @@ export default function Mejlovi() {
               onClick={() => setDeo(k)}
               aria-pressed={deo === k}
               className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-medium transition',
+                'min-h-10 rounded-md px-3 py-1.5 text-sm font-medium transition md:min-h-0',
                 deo === k ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
               )}
             >

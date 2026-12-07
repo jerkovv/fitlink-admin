@@ -1,14 +1,22 @@
 // Dosije trenera: sve sto je napravio i kako mu ide (admin_trener_dosije), samo za citanje.
-import { useEffect, useState } from 'react'
+// Aktivnost (admin_trener_aktivnost) se ucitava odvojeno, pa greska u jednom ne rusi drugo.
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, TriangleAlert } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { fmtDMY, fmtDMYHM, fmtInt, kadAktivan, nazivPlatforme, prePre } from '@/lib/format'
 import { Card } from '@/components/ui/card'
 import {
-  Brojka, DANI_U_NEDELJI, mnozina, IshranaDani, Oznaka, Prazno, ProgramDani, Sekcija, Sklopivo, Tabela, Tabovi, rsd, td, tr,
+  Brojka, mnozina, IshranaDani, Oznaka, Prazno, ProgramDani, Sekcija, Sklopivo, Tabela, Tabovi, rsd, td, tr,
 } from '@/components/dosije/Delovi'
 import type { DanIshrane, DanPrograma } from '@/components/dosije/Delovi'
+import { normalizuj } from '@/lib/aktivnost'
+import type { Aktivnost, RasporedRed } from '@/lib/aktivnost'
+import { AktivnostTab, NaPrviPogled } from '@/components/dosije/Aktivnost'
+import { RasporedNedelje, TerminiDetaljno } from '@/components/dosije/TerminiDetaljno'
+import { KlijentiAktivnost } from '@/components/dosije/KlijentiAktivnost'
+import type { IzDosijea } from '@/components/dosije/KlijentiAktivnost'
+import { GreskaAktivnosti, UcitavaAktivnost } from '@/components/dosije/Grafikoni'
 
 type Brojke = Record<string, number>
 type Program = { id: string; naziv: string; opis: string | null; cilj: string | null; nivo: string | null; napravljen: string; dodeljen_puta: number; dani: DanPrograma[] }
@@ -41,7 +49,7 @@ type Dosije = {
 }
 type Klijent = { athlete_id: string; full_name: string | null; joined_at: string; last_workout_at: string | null; workouts_30d: number; risk: string; membership: { plan_name: string | null; ends_on: string | null; days_left: number | null; sessions_total: number | null; sessions_used: number | null } | null; paid_total_rsd: number }
 
-type Tab = 'pregled' | 'klijenti' | 'programi' | 'ishrana' | 'termini' | 'clanarine' | 'aktivnost'
+type Tab = 'pregled' | 'aktivnost' | 'klijenti' | 'programi' | 'ishrana' | 'termini' | 'clanarine' | 'pozivi'
 
 const statusKupovine: Record<string, { t: string; ton: 'zelena' | 'zuta' | 'crvena' | 'siva' }> = {
   confirmed: { t: 'Potvrđeno', ton: 'zelena' }, pending: { t: 'Čeka', ton: 'zuta' },
@@ -57,6 +65,28 @@ export default function TrenerDosije({ id }: { id: string }) {
   const [klijenti, setKlijenti] = useState<Klijent[] | null>(null)
   const [greska, setGreska] = useState(false)
   const [tab, setTab] = useState<Tab>('pregled')
+  // undefined = ucitava, null = greska
+  const [akt, setAkt] = useState<Aktivnost | null | undefined>(undefined)
+  const [aktPokusaj, setAktPokusaj] = useState(0)
+
+  useEffect(() => {
+    let otkazano = false
+    setAkt(undefined)
+    supabase.rpc('admin_trener_aktivnost', { p_trainer_id: id }).then(
+      ({ data, error }) => {
+        if (otkazano) return
+        const res = data as { success?: boolean } | null
+        setAkt(error || !res || res.success === false ? null : normalizuj(res))
+      },
+      () => { if (!otkazano) setAkt(null) },
+    )
+    return () => { otkazano = true }
+  }, [id, aktPokusaj])
+
+  // Placeno i naziv paketa iz admin_trainer_athletes_detail, uz aktivnost klijenata.
+  const izDosijea = useMemo<IzDosijea | undefined>(() => (
+    klijenti ? new Map(klijenti.map((k) => [k.athlete_id, { placeno: k.paid_total_rsd ?? null, paket: k.membership?.plan_name ?? null }])) : undefined
+  ), [klijenti])
 
   useEffect(() => {
     let otkazano = false
@@ -75,28 +105,37 @@ export default function TrenerDosije({ id }: { id: string }) {
     return () => { otkazano = true }
   }, [id])
 
-  if (greska) {
-    return (
-      <Card className="flex flex-col items-center gap-3 border-dashed py-14 text-center">
-        <TriangleAlert className="h-6 w-6 text-destructive" />
-        <div className="text-sm text-muted-foreground">Dosije nije učitan. Osveži stranicu.</div>
-      </Card>
-    )
-  }
-  if (!d) {
+  if (!d && !greska) {
     return <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Učitavam dosije...</div>
   }
 
-  const b = d.brojke
+  const greskaDosijea = (
+    <Card className="flex flex-col items-center gap-3 border-dashed py-14 text-center">
+      <TriangleAlert className="h-6 w-6 text-destructive" />
+      <div className="text-sm text-muted-foreground">Dosije nije učitan. Osveži stranicu.</div>
+    </Card>
+  )
+  const stanjeAkt = akt === undefined ? <UcitavaAktivnost /> : akt === null ? <GreskaAktivnosti ponovo={() => setAktPokusaj((n) => n + 1)} /> : null
+
+  const b = d?.brojke
   const tabovi: { id: Tab; naziv: string; broj?: number }[] = [
     { id: 'pregled', naziv: 'Pregled' },
-    { id: 'klijenti', naziv: 'Klijenti', broj: b.klijenata },
-    { id: 'programi', naziv: 'Programi', broj: b.sablona_programa + b.dodeljenih_programa },
-    { id: 'ishrana', naziv: 'Ishrana', broj: b.sablona_ishrane + b.dodeljenih_ishrana },
-    { id: 'termini', naziv: 'Termini', broj: b.termina_ukupno },
-    { id: 'clanarine', naziv: 'Članarine', broj: d.clanarine.kupovine.length },
-    { id: 'aktivnost', naziv: 'Pozivi i mejlovi', broj: d.pozivi.length + d.mejlovi.length },
+    { id: 'aktivnost', naziv: 'Aktivnost' },
+    { id: 'klijenti', naziv: 'Klijenti', broj: b?.klijenata ?? (akt ? akt.klijenti_zbir.ukupno ?? akt.klijenti.length : undefined) },
+    ...(d && b ? [
+      { id: 'programi' as const, naziv: 'Programi', broj: b.sablona_programa + b.dodeljenih_programa },
+      { id: 'ishrana' as const, naziv: 'Ishrana', broj: b.sablona_ishrane + b.dodeljenih_ishrana },
+    ] : []),
+    { id: 'termini', naziv: 'Termini', broj: b?.termina_ukupno ?? akt?.termini.ukupno ?? undefined },
+    ...(d ? [
+      { id: 'clanarine' as const, naziv: 'Članarine', broj: d.clanarine.kupovine.length },
+      { id: 'pozivi' as const, naziv: 'Pozivi i mejlovi', broj: d.pozivi.length + d.mejlovi.length },
+    ] : []),
   ]
+  // Raspored iz aktivnosti (svez), a iz dosijea ako aktivnost nije stigla.
+  const raspored: RasporedRed[] = akt && akt.termini.raspored.length
+    ? akt.termini.raspored
+    : (d?.termini.raspored ?? []).map((r) => ({ dan: r.dan, vreme: r.pocetak, vrsta: r.vrsta, aktivan: r.aktivan }))
 
   return (
     <div>
@@ -104,6 +143,8 @@ export default function TrenerDosije({ id }: { id: string }) {
 
       {tab === 'pregled' && (
         <div className="space-y-6">
+          {akt ? <NaPrviPogled a={akt} /> : stanjeAkt}
+          {!d || !b ? greskaDosijea : <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Brojka vrednost={fmtInt(b.klijenata)} oznaka="Klijenata" dodatno={`${fmtInt(b.poziva_prihvaceno)} od ${fmtInt(b.poziva)} poziva prihvaćeno`} istaknuto />
             <Brojka vrednost={fmtInt(b.treninga_klijenata)} oznaka="Treninga klijenata" dodatno={`${fmtInt(b.treninga_30d)} u poslednjih 30 dana`} />
@@ -177,10 +218,20 @@ export default function TrenerDosije({ id }: { id: string }) {
               </Sekcija>
             </div>
           )}
+          </>}
         </div>
       )}
 
-      {tab === 'klijenti' && (
+      {tab === 'aktivnost' && (akt ? <AktivnostTab a={akt} /> : stanjeAkt)}
+
+      {tab === 'klijenti' && akt && (
+        <Sekcija naslov="Klijenti po aktivnosti" desno="Dodir otvara dosije klijenta">
+          <KlijentiAktivnost klijenti={akt.klijenti} zbir={akt.klijenti_zbir} sada={akt.sada} dodatno={izDosijea} />
+        </Sekcija>
+      )}
+      {tab === 'klijenti' && !akt && (
+        <div className="space-y-4">
+        {stanjeAkt}
         <Sekcija naslov="Klijenti" desno="Klik na red otvara dosije klijenta">
           {klijenti && klijenti.length ? (
             <Tabela kolone={['Klijent', 'Od', 'Poslednji trening', 'Treninga 30 dana', 'Članarina', 'Plaćeno']} minSirina={760}>
@@ -201,11 +252,12 @@ export default function TrenerDosije({ id }: { id: string }) {
                 </tr>
               ))}
             </Tabela>
-          ) : <Prazno>Nema klijenata.</Prazno>}
+          ) : <Prazno>{klijenti ? 'Nema klijenata.' : 'Spisak klijenata nije učitan.'}</Prazno>}
         </Sekcija>
+        </div>
       )}
 
-      {tab === 'programi' && (
+      {tab === 'programi' && d && (
         <div className="space-y-6">
           <Sekcija naslov="Šabloni programa" desno={`${d.programi.length} ukupno`}>
             {d.programi.length ? (
@@ -243,7 +295,7 @@ export default function TrenerDosije({ id }: { id: string }) {
         </div>
       )}
 
-      {tab === 'ishrana' && (
+      {tab === 'ishrana' && d && (
         <div className="space-y-6">
           <Sekcija naslov="Šabloni ishrane" desno={`${d.ishrana.length} ukupno`}>
             {d.ishrana.length ? (
@@ -282,8 +334,9 @@ export default function TrenerDosije({ id }: { id: string }) {
 
       {tab === 'termini' && (
         <div className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Sekcija naslov="Vrste termina">
+          {akt ? <TerminiDetaljno a={akt} /> : stanjeAkt}
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {d ? <Sekcija naslov="Vrste termina">
               {d.termini.vrste.length ? (
                 <ul className="space-y-2 text-sm">
                   {d.termini.vrste.map((v, i) => (
@@ -297,32 +350,15 @@ export default function TrenerDosije({ id }: { id: string }) {
                   ))}
                 </ul>
               ) : <Prazno>Nije podesio vrste termina.</Prazno>}
-            </Sekcija>
-            <Sekcija naslov="Nedeljni raspored">
-              {d.termini.raspored.length ? (
-                <div className="space-y-2 text-sm">
-                  {DANI_U_NEDELJI.map((naziv, i) => {
-                    // weekday u bazi: 0 = ponedeljak ... 6 = nedelja (kao u aplikaciji).
-                    const dan = d.termini.raspored.filter((r) => r.dan === i)
-                    if (!dan.length) return null
-                    return (
-                      <div key={naziv} className="flex gap-3">
-                        <span className="w-24 shrink-0 text-muted-foreground">{naziv}</span>
-                        <span className="flex flex-wrap gap-1">
-                          {dan.map((r, j) => (
-                            <span key={j} className={`rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums ${r.aktivan ? 'text-foreground' : 'text-muted-foreground line-through'}`}>
-                              {r.pocetak.slice(0, 5)}{r.vrsta ? ` ${r.vrsta}` : ''}
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              ) : <Prazno>Nema stalnog rasporeda.</Prazno>}
-            </Sekcija>
+            </Sekcija> : null}
+            {/* weekday u bazi: 0 = ponedeljak ... 6 = nedelja (kao u aplikaciji). */}
+            {(d || akt) && (
+              <Sekcija naslov="Nedeljni raspored">
+                <RasporedNedelje redovi={raspored} />
+              </Sekcija>
+            )}
           </div>
-          <Sekcija naslov="Termini po mesecima">
+          {d && <Sekcija naslov="Termini po mesecima">
             {d.termini.po_mesecima.length ? (
               <Tabela kolone={['Mesec', 'Zakazano', 'Došlo', 'Otkazano', 'Kasno otkazano']} minSirina={520}>
                 {d.termini.po_mesecima.map((m) => (
@@ -336,11 +372,11 @@ export default function TrenerDosije({ id }: { id: string }) {
                 ))}
               </Tabela>
             ) : <Prazno>Nema termina.</Prazno>}
-          </Sekcija>
+          </Sekcija>}
         </div>
       )}
 
-      {tab === 'clanarine' && (
+      {tab === 'clanarine' && d && (
         <div className="space-y-6">
           <Sekcija naslov="Paketi">
             {d.clanarine.paketi.length ? (
@@ -381,7 +417,7 @@ export default function TrenerDosije({ id }: { id: string }) {
         </div>
       )}
 
-      {tab === 'aktivnost' && (
+      {tab === 'pozivi' && d && (
         <div className="space-y-6">
           <Sekcija naslov="Pozivi klijentima">
             {d.pozivi.length ? (

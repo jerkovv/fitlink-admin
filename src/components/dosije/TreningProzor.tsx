@@ -51,8 +51,8 @@ function datumKratko(iso: string): string {
 
 function Ikonica({ velika = false }: { velika?: boolean }) {
   return (
-    <div className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-[#8B3DEB] via-[#5B4BEF] to-[#E24CA6] shadow-[0_8px_24px_rgba(139,61,235,0.35)] ${velika ? 'h-20 w-20 rounded-[22px]' : 'h-14 w-14 rounded-2xl'}`}>
-      <svg viewBox="0 0 828.12 517.2" className={velika ? 'w-10' : 'w-7'} fill="#fff" aria-hidden="true"><path d={ZNAK} /></svg>
+    <div className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-[#8B3DEB] via-[#5B4BEF] to-[#E24CA6] shadow-[0_8px_24px_rgba(139,61,235,0.35)] ${velika ? 'h-16 w-16 rounded-[18px] sm:h-20 sm:w-20 sm:rounded-[22px]' : 'h-12 w-12 rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl'}`}>
+      <svg viewBox="0 0 828.12 517.2" className={velika ? 'w-8 sm:w-10' : 'w-6 sm:w-7'} fill="#fff" aria-hidden="true"><path d={ZNAK} /></svg>
     </div>
   )
 }
@@ -60,11 +60,11 @@ function Ikonica({ velika = false }: { velika?: boolean }) {
 export function TreningKartica({ t, otvori }: { t: TreningRed; otvori: () => void }) {
   return (
     <button type="button" onClick={otvori}
-      className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card/60 px-4 py-3.5 text-left transition-colors hover:border-brand/40 hover:bg-card">
+      className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card/60 px-3 py-3 text-left transition-colors hover:border-brand/40 hover:bg-card active:bg-card sm:gap-4 sm:px-4 sm:py-3.5">
       <Ikonica />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-display text-[17px] font-bold text-foreground">{nazivTreninga(t)}</div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <div className="line-clamp-2 font-display text-base font-bold text-foreground sm:truncate sm:text-[17px]">{nazivTreninga(t)}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground sm:gap-x-4 sm:text-sm">
           <span className="tabular-nums">{kratkoTrajanje(t.sekundi)}</span>
           {t.kcal != null && <span className="flex items-center gap-1 tabular-nums"><Flame className="h-3.5 w-3.5" />{fmtInt(t.kcal)} kcal</span>}
           {t.puls_prosek != null && <span className="flex items-center gap-1 tabular-nums"><Heart className="h-3.5 w-3.5" />{t.puls_prosek} bpm</span>}
@@ -73,8 +73,8 @@ export function TreningKartica({ t, otvori }: { t: TreningRed; otvori: () => voi
           {t.aktivan ? <Oznaka ton="zelena">u toku</Oznaka> : !t.kraj ? <Oznaka ton="zuta">nije završen</Oznaka> : null}
         </div>
       </div>
-      <div className="shrink-0 self-start pt-1 text-sm text-muted-foreground">{datumKratko(t.pocetak)}</div>
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      <div className="shrink-0 self-start whitespace-nowrap pt-1 text-xs text-muted-foreground sm:text-sm">{datumKratko(t.pocetak)}</div>
+      <ChevronRight className="hidden h-5 w-5 shrink-0 text-muted-foreground sm:block" />
     </button>
   )
 }
@@ -83,7 +83,7 @@ function Brojka({ ikona, oznaka, vrednost, jedinica }: { ikona: React.ReactNode;
   return (
     <div>
       <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{ikona}{oznaka}</div>
-      <div className="mt-1 font-display text-[32px] font-bold leading-tight tabular-nums text-foreground">
+      <div className="mt-1 font-display text-[26px] font-bold leading-tight tabular-nums text-foreground sm:text-[32px]">
         {vrednost}{jedinica && <span className="ml-1.5 text-base font-medium text-muted-foreground">{jedinica}</span>}
       </div>
     </div>
@@ -155,18 +155,19 @@ export function TreningProzor({ t, zatvori }: { t: TreningRed; zatvori: () => vo
   const k = t.kraj ? new Date(t.kraj) : null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 px-4 py-8 backdrop-blur-sm" onClick={zatvori}>
+    // Telefon: preko celog ekrana, skrol unutra, dugme za zatvaranje uvek gore desno.
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-background sm:bg-black/70 sm:px-4 sm:py-8 sm:backdrop-blur-sm" onClick={zatvori}>
       <div role="dialog" aria-modal="true" aria-label={nazivTreninga(t)} onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl rounded-3xl border border-border bg-background p-6 shadow-2xl sm:p-8">
+        className="relative min-h-[100dvh] w-full max-w-2xl bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)] sm:min-h-0 sm:rounded-3xl sm:border sm:border-border sm:p-8 sm:shadow-2xl">
         <button type="button" onClick={zatvori} aria-label="Zatvori"
-          className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border border-brand/50 text-foreground hover:bg-muted">
+          className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 flex h-10 w-10 items-center justify-center rounded-full border border-brand/50 bg-background/90 text-foreground backdrop-blur hover:bg-muted sm:absolute sm:right-4 sm:top-4 sm:bg-transparent sm:backdrop-blur-none">
           <X className="h-5 w-5" />
         </button>
 
-        <div className="flex gap-5 pr-10">
+        <div className="flex gap-4 pr-12 sm:gap-5 sm:pr-10">
           <Ikonica velika />
           <div className="min-w-0">
-            <h2 className="font-display text-[28px] font-bold leading-tight text-foreground sm:text-[32px]">{nazivTreninga(t)}</h2>
+            <h2 className="break-words font-display text-[22px] font-bold leading-tight text-foreground sm:text-[32px]">{nazivTreninga(t)}</h2>
             <div className="mt-2 text-muted-foreground">{DANI[p.getDay()]} {p.getDate()}. {MESECI[p.getMonth()]} {p.getFullYear() !== new Date().getFullYear() ? `${p.getFullYear()}.` : ''}</div>
             <div className="tabular-nums text-muted-foreground">{sat(p)}{k ? ` - ${sat(k)}` : ''}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -177,7 +178,7 @@ export function TreningProzor({ t, zatvori }: { t: TreningRed; zatvori: () => vo
           </div>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-border bg-card/60 p-6">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl border border-border bg-card/60 p-4 sm:gap-x-6 sm:gap-y-5 sm:p-6">
           <Brojka ikona={<Clock className="h-4 w-4" />} oznaka="Trajanje" vrednost={kratkoTrajanje(t.sekundi)} />
           <Brojka ikona={<Flame className="h-4 w-4" />} oznaka="Aktivne kalorije" vrednost={t.kcal != null ? fmtInt(t.kcal) : '-'} jedinica={t.kcal != null ? 'kcal' : undefined} />
           <Brojka ikona={<Heart className="h-4 w-4" />} oznaka="Prosečan puls" vrednost={t.puls_prosek != null ? String(t.puls_prosek) : '-'} jedinica={t.puls_prosek != null ? 'bpm' : undefined} />
@@ -191,12 +192,12 @@ export function TreningProzor({ t, zatvori }: { t: TreningRed; zatvori: () => vo
         ) : (
           <>
             {d.puls.length > 1 && (
-              <div className="mt-5 rounded-2xl border border-border bg-card/60 p-6">
+              <div className="mt-5 rounded-2xl border border-border bg-card/60 p-4 sm:p-6">
                 <GrafikPulsa puls={d.puls} pocetak={t.pocetak} />
               </div>
             )}
-            <div className="mt-5 rounded-2xl border border-border bg-card/60 p-6">
-              <div className="mb-4 flex items-baseline justify-between">
+            <div className="mt-5 rounded-2xl border border-border bg-card/60 p-4 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Vežbe i serije</div>
                 {t.volumen ? <div className="text-sm tabular-nums text-muted-foreground">{fmtInt(t.volumen)} kg ukupno</div> : null}
               </div>
@@ -212,7 +213,7 @@ export function TreningProzor({ t, zatvori }: { t: TreningRed; zatvori: () => vo
                       </div>
                       <div className="grid gap-1.5">
                         {v.serije.map((s, j) => (
-                          <div key={j} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${s.uradjena ? 'bg-muted/60' : 'text-muted-foreground line-through'}`}>
+                          <div key={j} className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-2 text-sm ${s.uradjena ? 'bg-muted/60' : 'text-muted-foreground line-through'}`}>
                             <span className="w-14 shrink-0 text-xs text-muted-foreground">Serija {s.br}</span>
                             <span className="font-medium tabular-nums text-foreground">
                               {s.minuta ? `${s.minuta} min` : `${s.ponavljanja ?? '-'} pon${s.kg != null ? ` × ${s.kg} kg` : ''}`}{s.kg_po_ruci ? ' po ruci' : ''}

@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica } from '@/components/ui/mobilna-lista'
 
 // Svi mejlovi koje FitLink salje, iz RPC-a admin_email_log: mejlovi aplikacije (clanarina,
 // pretplata), mejlovi probe, mejlovi povratka i pozivnice vezbacima. Otvaranje se meri slikom
@@ -141,19 +142,19 @@ export default function DnevnikMejlova() {
                 type="button"
                 onClick={() => setFilter(f.kljuc)}
                 className={cn(
-                  'rounded-full px-3 py-1.5 text-sm font-medium transition',
+                  'min-h-10 rounded-full px-3 py-1.5 text-sm font-medium transition md:min-h-0',
                   filter === f.kljuc ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:text-foreground',
                 )}
               >
                 {f.naziv}
               </button>
             ))}
-            <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted-foreground sm:ml-auto md:min-h-0">
               <input type="checkbox" className="h-4 w-4 rounded border-input" checked={samoNeotvoreni} onChange={(e) => setSamoNeotvoreni(e.target.checked)} />
               Samo neotvoreni
             </label>
             {imaTest && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted-foreground md:min-h-0">
                 <input type="checkbox" className="h-4 w-4 rounded border-input" checked={saTestom} onChange={(e) => setSaTestom(e.target.checked)} />
                 Prikaži i probne naloge
               </label>
@@ -166,7 +167,56 @@ export default function DnevnikMejlova() {
             članarini i pretplati se beleže od 20. novembra 2026.
           </p>
 
-          <Card className="overflow-hidden p-0">
+          {/* Telefon: kartica po mejlu: naziv, primalac, kad je poslat i sta se desilo */}
+          <MobilnaLista>
+            {loading && !rows ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-[104px] animate-pulse rounded-xl border border-border bg-card" />
+              ))
+            ) : vidljivi.length === 0 ? (
+              <Card className="py-12 text-center text-sm text-muted-foreground">Nema mejlova za ovaj izbor.</Card>
+            ) : (
+              vidljivi.map((r) => (
+                <RedKartica key={`${r.izvor}-${r.id}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 font-medium text-foreground">{r.naziv}</div>
+                    <div className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{fmtDMYHM(r.poslato)}</div>
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {[r.ime || r.email || '-', nazivUloge(r.uloga), r.ime ? r.email : null].filter(Boolean).join(' · ')}
+                    {r.odjavljen ? ' · odjava od podsetnika' : ''}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    {!r.uspeh ? <Znacka tone="red">{r.greska || 'nije poslat'}</Znacka> : null}
+                    {!r.meri_otvaranje ? (
+                      <span className="text-xs text-muted-foreground">otvaranje se ne meri</span>
+                    ) : r.opened_at ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Znacka tone="green">Otvoren</Znacka>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {fmtDMYHM(r.opened_at)}
+                          {r.open_count > 1 ? ` · ${r.open_count} puta` : ''}
+                        </span>
+                      </span>
+                    ) : (
+                      <Znacka tone="gray">Nije otvoren</Znacka>
+                    )}
+                    {r.clicked_at ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Znacka tone="violet">Kliknut</Znacka>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {fmtDMYHM(r.clicked_at)}
+                          {r.click_count > 1 ? ` · ${r.click_count} puta` : ''}
+                        </span>
+                      </span>
+                    ) : null}
+                  </div>
+                </RedKartica>
+              ))
+            )}
+          </MobilnaLista>
+
+          <Card className="hidden overflow-hidden p-0 md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">

@@ -15,7 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background md:h-9'
 
 const textOrNull = (v: string): string | null => {
   const t = v.trim()
@@ -188,7 +188,7 @@ export function ExerciseEditSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       {f && exercise && (
         <SheetContent className="max-w-2xl">
-          <div className="flex items-center justify-between gap-3 border-b border-border p-5 pr-12">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-4 pr-14 sm:p-5 sm:pr-12">
             <div className="min-w-0">
               <SheetTitle className="truncate">{f.name || 'Vežba'}</SheetTitle>
               <SheetDescription>Izmena vežbe</SheetDescription>
@@ -199,7 +199,7 @@ export function ExerciseEditSheet({
             </Button>
           </div>
 
-          <div className="flex-1 space-y-6 overflow-y-auto p-5">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <Section title="Media">
               <Field label="Thumbnail URL">
                 <Input value={f.thumbnail_url} onChange={(e) => set('thumbnail_url', e.target.value)} />
@@ -297,7 +297,7 @@ export function ExerciseEditSheet({
                         type="button"
                         onClick={() => toggleSecondary(o.value)}
                         className={cn(
-                          'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                          'min-h-10 rounded-full border px-3 py-1 text-xs font-medium transition-colors md:min-h-0 md:px-2.5',
                           on
                             ? 'border-transparent bg-primary text-primary-foreground'
                             : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',

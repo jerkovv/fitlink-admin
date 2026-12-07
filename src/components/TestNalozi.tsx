@@ -30,7 +30,7 @@ export function PrikazPrekidac({
       onClick={() => onChange(vrednost)}
       aria-pressed={prikaz === vrednost}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition md:min-h-0',
         prikaz === vrednost
           ? 'bg-background text-foreground shadow-sm'
           : 'text-muted-foreground hover:text-foreground',
@@ -93,7 +93,8 @@ export function OznakaDugme({
       }}
       disabled={salje}
       title={isTest ? 'Vrati među prave korisnike' : 'Označi kao test nalog'}
-      className="h-8 px-2 text-muted-foreground hover:text-foreground"
+      aria-label={isTest ? 'Vrati među prave korisnike' : 'Označi kao test nalog'}
+      className="h-10 w-10 px-0 text-muted-foreground hover:text-foreground md:h-8 md:w-auto md:px-2"
     >
       {salje ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />

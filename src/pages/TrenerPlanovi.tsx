@@ -16,6 +16,7 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { PodaciKartice, Podatak } from '@/components/ui/mobilna-lista'
 
 function Sekcija({
   title,
@@ -30,7 +31,7 @@ function Sekcija({
 }) {
   return (
     <Card className="overflow-hidden p-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
         <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           {title}
           <span className="ml-2 tabular-nums text-foreground">{fmtInt(count)}</span>
@@ -68,6 +69,31 @@ function Poreklo({ izSablona, sablon }: { izSablona: boolean; sablon: string | n
   )
 }
 
+// Telefon: red po stavci unutar kartice sekcije (tabela ide od md navise).
+function RedTelefon({ naslov, desno, children }: { naslov: ReactNode; desno?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="px-4 py-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 break-words text-sm font-medium text-foreground">{naslov}</div>
+        {desno && <div className="shrink-0">{desno}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function VezbacLink({ ime, onClick }: { ime: string | null; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="-my-1 inline-flex min-h-10 max-w-full items-center truncate text-sm text-foreground underline underline-offset-4"
+    >
+      {ime || 'Bez imena'}
+    </button>
+  )
+}
+
 export default function TrenerPlanovi() {
   const { id } = useParams<{ id: string }>()
   const nav = useNavigate()
@@ -98,12 +124,12 @@ export default function TrenerPlanovi() {
     <div className="mx-auto max-w-5xl">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => nav('/planovi')} className="shrink-0">
+          <Button variant="ghost" size="sm" onClick={() => nav('/planovi')} className="-ml-2 shrink-0 sm:ml-0" aria-label="Nazad">
             <ArrowLeft className="h-4 w-4" />
-            Nazad
+            <span className="hidden sm:inline">Nazad</span>
           </Button>
           <div className="min-w-0">
-            <h1 className="truncate font-display text-xl font-bold tracking-tight text-foreground">
+            <h1 className="break-words font-display text-xl font-bold tracking-tight text-foreground sm:truncate">
               {loading && !data ? 'Učitavam...' : `Planovi - ${naslov}`}
             </h1>
             {data?.trainer.email && (
@@ -111,7 +137,7 @@ export default function TrenerPlanovi() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {id && (
             <Button variant="outline" size="sm" onClick={() => nav(`/treneri/${id}`)}>
               <UserCog className="h-4 w-4" />
@@ -159,6 +185,22 @@ export default function TrenerPlanovi() {
             count={data.assigned_programs.length}
             hint="Vežbač vidi samo poslate."
           >
+            <div className="divide-y divide-border md:hidden">
+              {data.assigned_programs.map((p) => (
+                <RedTelefon key={p.id} naslov={p.name} desno={<StatusZnak publishedAt={p.published_at} />}>
+                  <VezbacLink ime={p.athlete_name} onClick={() => nav(`/vezbaci/${p.athlete_id}`)} />
+                  <PodaciKartice className="mt-1">
+                    <Podatak oznaka="Dana / vežbi">{fmtInt(p.dana)} / {fmtInt(p.vezbi)}</Podatak>
+                    <Podatak oznaka="Odrađeno">
+                      {p.treninga > 0 ? `${fmtInt(p.treninga)}, posl. ${fmtDMY(p.poslednji_trening_at)}` : '-'}
+                    </Podatak>
+                    <Podatak oznaka="Dodeljen">{fmtDMY(p.assigned_at)}</Podatak>
+                    <Poreklo izSablona={p.iz_sablona} sablon={p.sablon_naziv} />
+                  </PodaciKartice>
+                </RedTelefon>
+              ))}
+            </div>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -214,6 +256,7 @@ export default function TrenerPlanovi() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Sekcija>
 
           <Sekcija
@@ -221,6 +264,20 @@ export default function TrenerPlanovi() {
             count={data.assigned_nutrition.length}
             hint="Vežbač vidi samo poslate."
           >
+            <div className="divide-y divide-border md:hidden">
+              {data.assigned_nutrition.map((p) => (
+                <RedTelefon key={p.id} naslov={p.name} desno={<StatusZnak publishedAt={p.published_at} />}>
+                  <VezbacLink ime={p.athlete_name} onClick={() => nav(`/vezbaci/${p.athlete_id}`)} />
+                  <PodaciKartice className="mt-1">
+                    <Podatak oznaka="Dana / obroka">{fmtInt(p.dana)} / {fmtInt(p.obroka)}</Podatak>
+                    <Podatak oznaka="kcal">{p.target_kcal ? fmtInt(p.target_kcal) : '-'}</Podatak>
+                    <Podatak oznaka="Dodeljen">{fmtDMY(p.assigned_at)}</Podatak>
+                    <Poreklo izSablona={p.iz_sablona} sablon={p.sablon_naziv} />
+                  </PodaciKartice>
+                </RedTelefon>
+              ))}
+            </div>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -267,6 +324,7 @@ export default function TrenerPlanovi() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Sekcija>
 
           <Sekcija
@@ -274,6 +332,21 @@ export default function TrenerPlanovi() {
             count={data.program_templates.length}
             hint="Zaliha trenera - iz njih se dodeljuje."
           >
+            <div className="divide-y divide-border md:hidden">
+              {data.program_templates.map((t) => (
+                <RedTelefon key={t.id} naslov={t.name}>
+                  <PodaciKartice className="mt-1">
+                    {[t.goal, t.level].filter(Boolean).length > 0 && (
+                      <Podatak>{[t.goal, t.level].filter(Boolean).join(' / ')}</Podatak>
+                    )}
+                    <Podatak oznaka="Dana / vežbi">{fmtInt(t.dana)} / {fmtInt(t.vezbi)}</Podatak>
+                    <Podatak oznaka="Dodeljen">{fmtInt(t.puta_dodeljen)}×</Podatak>
+                    <Podatak oznaka="Napravljen">{fmtDMY(t.created_at)}</Podatak>
+                  </PodaciKartice>
+                </RedTelefon>
+              ))}
+            </div>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -308,6 +381,7 @@ export default function TrenerPlanovi() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Sekcija>
 
           <Sekcija
@@ -315,6 +389,20 @@ export default function TrenerPlanovi() {
             count={data.nutrition_templates.length}
             hint="Zaliha trenera - iz njih se dodeljuje."
           >
+            <div className="divide-y divide-border md:hidden">
+              {data.nutrition_templates.map((t) => (
+                <RedTelefon key={t.id} naslov={t.name}>
+                  <PodaciKartice className="mt-1">
+                    {t.goal && <Podatak>{t.goal}</Podatak>}
+                    <Podatak oznaka="Dana / obroka">{fmtInt(t.dana)} / {fmtInt(t.obroka)}</Podatak>
+                    <Podatak oznaka="kcal">{t.target_kcal ? fmtInt(t.target_kcal) : '-'}</Podatak>
+                    <Podatak oznaka="Dodeljen">{fmtInt(t.puta_dodeljen)}×</Podatak>
+                    <Podatak oznaka="Napravljen">{fmtDMY(t.created_at)}</Podatak>
+                  </PodaciKartice>
+                </RedTelefon>
+              ))}
+            </div>
+            <div className="hidden md:block">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -353,6 +441,7 @@ export default function TrenerPlanovi() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Sekcija>
         </div>
       )}

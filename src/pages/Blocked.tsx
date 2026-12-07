@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext'
 export function Blocked() {
   const { user, signOut } = useAuth()
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 text-center">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center">
       <div className="w-full max-w-sm">
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent">
           <ShieldAlert className="h-7 w-7 text-brand" />
@@ -18,7 +18,7 @@ export function Blocked() {
         <p className="mt-2 text-sm text-muted-foreground">
           {user?.email ? (
             <>
-              Nalog <span className="font-medium text-foreground">{user.email}</span> nema admin
+              Nalog <span className="break-all font-medium text-foreground">{user.email}</span> nema admin
               dozvolu za ovaj panel.
             </>
           ) : (

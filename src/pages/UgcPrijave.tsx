@@ -22,6 +22,7 @@ import {
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak } from '@/components/ui/mobilna-lista'
 
 // Prijave UGC kreatora sa fitlink.rs/ugc-kreatori (tabela ugc_prijave).
 // Citanje i promena statusa idu direktno kroz RLS (is_admin()); anon ima samo insert.
@@ -100,7 +101,8 @@ function Ext({ href, children }: { href: string; children?: React.ReactNode }) {
 
 function KV({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] gap-3 py-2 text-sm">
+    // Telefon: natpis iznad vrednosti, od sm u dve kolone kao ranije.
+    <div className="grid grid-cols-1 gap-0.5 py-2 text-sm sm:grid-cols-[140px_1fr] sm:gap-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="min-w-0 whitespace-pre-wrap break-words text-foreground">{children}</div>
     </div>
@@ -137,7 +139,7 @@ function StatusSelect({
         onChange={(e) => onChange(row.id, e.target.value as UgcStatus)}
         aria-label="Status prijave"
         className={cn(
-          'h-8 rounded-full border-0 px-2.5 pr-7 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'h-10 rounded-full border-0 px-3 pr-8 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8 md:px-2.5 md:pr-7',
           TONES[info.tone],
         )}
       >
@@ -247,7 +249,7 @@ export default function UgcPrijave() {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as FilterKey)}
-          className={cn(selectCls, 'w-auto min-w-[180px]')}
+          className={cn(selectCls, 'h-10 md:h-9 md:w-auto md:min-w-[180px]')}
           aria-label="Filter po statusu"
         >
           {FILTERS.map((o) => (
@@ -273,7 +275,50 @@ export default function UgcPrijave() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po prijavi, status i brisanje ostaju na dohvat */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-[112px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">Nema prijava.</Card>
+          ) : (
+            filtered.map((r) => (
+              <RedKartica key={r.id} onClick={() => setSelectedId(r.id)}>
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-foreground">{r.ime_prezime}</div>
+                    <div className="truncate text-xs text-muted-foreground">{r.email}</div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="-mr-1 -mt-1 shrink-0 text-muted-foreground hover:text-destructive"
+                    aria-label="Obriši prijavu"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setDeleteId(r.id)
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="mt-2">
+                  <StatusSelect row={r} busy={busyId === r.id} onChange={setStatus} />
+                </div>
+                <PodaciKartice>
+                  <Podatak oznaka="1 klip">{eur(r.cena_1_klip)}</Podatak>
+                  <Podatak oznaka="Poslato">{fmtDMY(r.created_at)}</Podatak>
+                  {r.grad_drzava && <Podatak>{r.grad_drzava}</Podatak>}
+                </PodaciKartice>
+              </RedKartica>
+            ))
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -349,12 +394,13 @@ export default function UgcPrijave() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelectedId(null)}>
         {selected && (
           <SheetContent>
-            <div className="border-b border-border p-5 pr-12">
+            <div className="border-b border-border p-4 pr-14 sm:p-5 sm:pr-12">
               <SheetTitle>{selected.ime_prezime}</SheetTitle>
               <SheetDescription>
                 {selected.grad_drzava} · poslato {fmtDMY(selected.created_at)}
@@ -364,7 +410,7 @@ export default function UgcPrijave() {
               </div>
             </div>
 
-            <div className="flex-1 space-y-6 overflow-y-auto p-5">
+            <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <Group title="Osnovno">
                 <KV label="Telefon">
                   <a href={`tel:${selected.telefon}`} className="text-brand">
@@ -429,7 +475,7 @@ export default function UgcPrijave() {
               </Group>
             </div>
 
-            <div className="border-t border-border p-5">
+            <div className="border-t border-border p-4 sm:p-5">
               <Button
                 variant="outline"
                 size="sm"

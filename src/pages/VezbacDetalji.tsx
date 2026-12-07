@@ -43,7 +43,7 @@ type Form = {
 }
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm md:h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
 
 const s = (v: unknown): string => (v == null ? '' : String(v))
 
@@ -80,7 +80,7 @@ const intOrNull = (v: string): number | null => {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-4 sm:p-6">
       <div className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {title}
       </div>
@@ -194,9 +194,9 @@ export default function VezbacDetalji() {
 
   return (
     <div className={cn('mx-auto', pogled === 'dosije' ? 'max-w-6xl' : 'max-w-4xl')}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => nav('/vezbaci')} className="shrink-0">
+          <Button variant="ghost" size="sm" onClick={() => nav('/vezbaci')} className="-ml-2 shrink-0 sm:ml-0">
             <ArrowLeft className="h-4 w-4" />
             Nazad
           </Button>
@@ -210,17 +210,17 @@ export default function VezbacDetalji() {
           </div>
         </div>
         {pogled === 'profil' && (
-          <Button onClick={save} disabled={saving || loading || !f}>
+          <Button onClick={save} disabled={saving || loading || !f} className="hidden sm:inline-flex">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Sačuvaj
           </Button>
         )}
       </div>
 
-      <div className="mb-4 inline-flex rounded-lg border border-border p-0.5" role="tablist" aria-label="Pogled">
+      <div className="mb-4 flex w-full rounded-lg border border-border p-0.5 sm:inline-flex sm:w-auto" role="tablist" aria-label="Pogled">
         {([['dosije', 'Dosije'], ['profil', 'Profil i podešavanja']] as const).map(([k, n]) => (
           <button key={k} type="button" role="tab" aria-selected={pogled === k} onClick={() => setPogled(k)}
-            className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', pogled === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            className={cn('min-h-10 flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none md:min-h-0', pogled === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground')}>
             {n}
           </button>
         ))}
@@ -336,7 +336,7 @@ export default function VezbacDetalji() {
           </Section>
 
           <Section title="Aktivnost">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-3 sm:gap-4">
               <div>
                 <div className="font-display text-2xl font-bold tabular-nums text-foreground">
                   {fmtInt(enriched?.workouts_done)}
@@ -371,6 +371,16 @@ export default function VezbacDetalji() {
               </Field>
             </div>
           </Section>
+        </div>
+      )}
+
+      {/* Telefon: dugme za cuvanje uvek pri dnu ekrana, forma je duga. */}
+      {pogled === 'profil' && f && !error && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-border bg-background/90 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur sm:hidden">
+          <Button onClick={save} disabled={saving || loading} className="w-full">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Sačuvaj
+          </Button>
         </div>
       )}
     </div>

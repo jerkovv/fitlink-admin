@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/table'
 import { MediaReportDetailSheet } from '@/components/MediaReportDetailSheet'
 import { cn } from '@/lib/utils'
+import { MobilnaLista, RedKartica, PodaciKartice, Podatak } from '@/components/ui/mobilna-lista'
 
 type Tone = 'gray' | 'amber' | 'green'
 const TONES: Record<Tone, string> = {
@@ -77,7 +78,7 @@ const FILTERS: { value: FilterKey; label: string }[] = [
 ]
 
 const selectCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
+  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background md:h-9'
 
 export default function Prijave() {
   const [rows, setRows] = useState<ListMediaReport[] | null>(null)
@@ -140,7 +141,7 @@ export default function Prijave() {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as FilterKey)}
-          className={cn(selectCls, 'w-auto min-w-[160px]')}
+          className={cn(selectCls, 'sm:w-auto sm:min-w-[160px]')}
           aria-label="Filter po statusu"
         >
           {FILTERS.map((o) => (
@@ -166,7 +167,49 @@ export default function Prijave() {
           </Button>
         </Card>
       ) : (
-        <Card className="overflow-hidden p-0">
+        <>
+        {/* Telefon: kartica po prijavi */}
+        <MobilnaLista>
+          {loading && !rows ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-[92px] animate-pulse rounded-xl border border-border bg-card" />
+            ))
+          ) : filtered.length === 0 ? (
+            <Card className="py-12 text-center text-sm text-muted-foreground">
+              {filter === 'open' ? 'Nema otvorenih prijava.' : 'Nema prijava.'}
+            </Card>
+          ) : (
+            filtered.map((r) => (
+              <RedKartica
+                key={r.id}
+                onClick={() => {
+                  setSelectedId(r.id)
+                  setSheetOpen(true)
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  <Thumb url={r.thumbnail_url} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium text-foreground">{r.exercise_name || 'Vežba'}</div>
+                    <div className="truncate text-xs text-muted-foreground">
+                      {[r.exercise_name_en, muscleLabel(r.primary_muscle)].filter(Boolean).join(' • ')}
+                    </div>
+                  </div>
+                  <div className="shrink-0">
+                    <StatusPill status={r.status} />
+                  </div>
+                </div>
+                {r.reason && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{r.reason}</p>}
+                <PodaciKartice>
+                  <Podatak oznaka="Prijavio">{r.reporter_name || '-'}</Podatak>
+                  <Podatak>{fmtDMY(r.created_at)}</Podatak>
+                </PodaciKartice>
+              </RedKartica>
+            ))
+          )}
+        </MobilnaLista>
+
+        <Card className="hidden overflow-hidden p-0 md:block">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -251,6 +294,7 @@ export default function Prijave() {
             </TableBody>
           </Table>
         </Card>
+        </>
       )}
 
       <MediaReportDetailSheet

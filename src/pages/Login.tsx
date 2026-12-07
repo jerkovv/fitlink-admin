@@ -48,7 +48,8 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    // Mesto za iseckan ekran i traku telefona; min-h-[100dvh] da tastatura ne pomera formu van ekrana.
+    <div className="flex min-h-[100dvh] items-center justify-center pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <div className="flex flex-col items-center">
@@ -61,7 +62,7 @@ export default function Login() {
         </div>
 
         <Card>
-          <CardContent className="p-6">
+          <CardContent className="p-5 sm:p-6">
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="email" className="text-sm font-medium text-foreground">

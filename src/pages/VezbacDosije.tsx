@@ -114,7 +114,7 @@ export default function VezbacDosije({ id }: { id: string }) {
       <Tabovi tabovi={tabovi} aktivan={tab} promeni={setTab} />
 
       {tab === 'pregled' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Brojka vrednost={fmtInt(num('treninga'))} oznaka="Završenih treninga" dodatno={`${fmtInt(num('treninga_30d'))} u 30 dana, ${fmtInt(num('treninga_7d'))} u 7 dana`} istaknuto />
             <Brojka vrednost={b.poslednji_trening ? prePre(String(b.poslednji_trening)) : 'nikad'} oznaka="Poslednji trening" dodatno={b.prvi_trening ? `prvi ${fmtDMY(String(b.prvi_trening))}` : undefined} />
@@ -126,12 +126,12 @@ export default function VezbacDosije({ id }: { id: string }) {
             <Brojka vrednost={fmtInt(num('poruka'))} oznaka="Poruka sa trenerom" />
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
             <Sekcija naslov="Podaci">
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm [&>dd]:min-w-0 [&>dd]:break-words">
                 <dt className="text-muted-foreground">Trener</dt>
-                <dd>{o.trener_id ? <button type="button" className="text-brand hover:underline" onClick={() => nav(`/treneri/${o.trener_id}`)}>{o.trener ?? 'Trener'}</button> : 'Bez trenera'}</dd>
-                <dt className="text-muted-foreground">Mejl</dt><dd className="truncate text-foreground">{o.mejl ?? '-'}</dd>
+                <dd>{o.trener_id ? <button type="button" className="-my-2 inline-flex min-h-10 items-center text-left text-brand hover:underline md:my-0 md:min-h-0" onClick={() => nav(`/treneri/${o.trener_id}`)}>{o.trener ?? 'Trener'}</button> : 'Bez trenera'}</dd>
+                <dt className="text-muted-foreground">Mejl</dt><dd className="text-foreground [overflow-wrap:anywhere] md:truncate">{o.mejl ?? '-'}</dd>
                 <dt className="text-muted-foreground">Telefon</dt><dd className="text-foreground">{o.telefon ?? '-'}</dd>
                 <dt className="text-muted-foreground">Cilj</dt><dd className="text-foreground">{GOAL_OPTIONS.find((g) => g.value === o.cilj)?.label ?? o.cilj ?? '-'}</dd>
                 <dt className="text-muted-foreground">Visina i težina</dt><dd className="text-foreground">{o.visina ?? '-'} cm, {o.tezina ?? '-'} kg</dd>
@@ -143,7 +143,7 @@ export default function VezbacDosije({ id }: { id: string }) {
               </dl>
               {o.napomena && <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">{o.napomena}</p>}
             </Sekcija>
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               <Sekcija naslov="Treninzi po mesecima">
                 {poMesecima.length ? (
                   <div className="space-y-1.5">
@@ -163,7 +163,7 @@ export default function VezbacDosije({ id }: { id: string }) {
                 {d.uredjaji.length ? (
                   <ul className="space-y-2 text-sm">
                     {d.uredjaji.map((u, i) => (
-                      <li key={i} className="flex justify-between gap-3">
+                      <li key={i} className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                         <span className="text-foreground">{nazivPlatforme(u.platforma)}</span>
                         <span className="text-muted-foreground">od {fmtDMY(u.od)}, poslednje {kadAktivan(u.osvezen)}</span>
                       </li>
@@ -218,7 +218,7 @@ export default function VezbacDosije({ id }: { id: string }) {
       )}
 
       {tab === 'ishrana' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Sekcija naslov="Plan ishrane od trenera">
             {d.ishrana.length ? (
               <div className="space-y-2">
@@ -238,7 +238,7 @@ export default function VezbacDosije({ id }: { id: string }) {
               <div className="space-y-2">
                 {d.unos_hrane.map((u) => (
                   <Sklopivo key={u.dan} naslov={fmtDMY(u.dan)} desno={<Makroi kcal={u.kcal} p={u.proteini} u={u.ugljeni} m={u.masti} />}>
-                    <Tabela kolone={['Obrok', 'Namirnica', 'Grama', 'kcal']} minSirina={480}>
+                    <Tabela slozi kolone={['Obrok', 'Namirnica', 'Grama', 'kcal']} minSirina={480}>
                       {u.stavke.map((s, i) => (
                         <tr key={i} className={tr}>
                           <td className={`${td} text-muted-foreground`}>{s.obrok ?? '-'}</td>
@@ -257,10 +257,10 @@ export default function VezbacDosije({ id }: { id: string }) {
       )}
 
       {tab === 'napredak' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Sekcija naslov="Mere">
             {d.mere.length ? (
-              <Tabela kolone={['Dan', ...MERE.map(([, n]) => n), 'Upisao']} minSirina={900}>
+              <Tabela slozi kolone={['Dan', ...MERE.map(([, n]) => n), 'Upisao']} minSirina={900}>
                 {d.mere.map((m, i) => (
                   <tr key={i} className={tr}>
                     <td className={`${td} text-muted-foreground`}>{fmtDMY(String(m.dan))}</td>
@@ -273,10 +273,10 @@ export default function VezbacDosije({ id }: { id: string }) {
           </Sekcija>
           <Sekcija naslov="Lični rekordi" desno="Po proceni maksimuma za 1 ponavljanje">
             {d.rekordi.length ? (
-              <Tabela kolone={['Vežba', 'Najviše kg', 'Procena 1RM', 'Najveći volumen', 'Kad']} minSirina={640}>
+              <Tabela slozi kolone={['Vežba', 'Najviše kg', 'Procena 1RM', 'Najveći volumen', 'Kad']} minSirina={640}>
                 {d.rekordi.map((r, i) => (
                   <tr key={i} className={tr}>
-                    <td className={td}><span className="text-foreground">{r.vezba ?? '-'}</span>{r.misic && <span className="ml-2 text-xs text-muted-foreground">{r.misic}</span>}</td>
+                    <td className={td}><span><span className="text-foreground">{r.vezba ?? '-'}</span>{r.misic && <span className="ml-2 text-xs text-muted-foreground">{r.misic}</span>}</span></td>
                     <td className={`${td} tabular-nums`}>{r.kg != null ? `${r.kg} kg × ${r.ponavljanja ?? '-'}` : '-'}</td>
                     <td className={`${td} tabular-nums`}>{r.e1rm != null ? `${fmtInt(r.e1rm)} kg` : '-'}</td>
                     <td className={`${td} tabular-nums`}>{r.volumen != null ? `${fmtInt(r.volumen)} kg` : '-'}</td>
@@ -308,13 +308,13 @@ export default function VezbacDosije({ id }: { id: string }) {
       )}
 
       {tab === 'termini' && (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Sekcija naslov="Članarine">
             {d.clanarine.length ? (
-              <Tabela kolone={['Paket', 'Cena', 'Status', 'Od', 'Do', 'Treninga']} minSirina={640}>
+              <Tabela slozi kolone={['Paket', 'Cena', 'Status', 'Od', 'Do', 'Treninga']} minSirina={640}>
                 {d.clanarine.map((c, i) => (
                   <tr key={i} className={tr}>
-                    <td className={`${td} font-medium text-foreground`}>{c.paket ?? '-'}{c.pauzirana && <span className="ml-2"><Oznaka ton="zuta">pauzirana</Oznaka></span>}</td>
+                    <td className={`${td} font-medium text-foreground`}><span>{c.paket ?? '-'}{c.pauzirana && <span className="ml-2"><Oznaka ton="zuta">pauzirana</Oznaka></span>}</span></td>
                     <td className={`${td} tabular-nums`}>{rsd(c.cena)}</td>
                     <td className={td}><Oznaka ton={c.status === 'active' ? 'zelena' : 'siva'}>{c.status === 'active' ? 'aktivna' : 'istekla'}</Oznaka></td>
                     <td className={`${td} text-muted-foreground`}>{fmtDMY(c.od)}</td>
@@ -327,7 +327,7 @@ export default function VezbacDosije({ id }: { id: string }) {
           </Sekcija>
           <Sekcija naslov="Zahtevi za članarinu i uplate">
             {d.kupovine.length ? (
-              <Tabela kolone={['Zatraženo', 'Paket', 'Cena', 'Način', 'Status', 'Plaćeno']} minSirina={640}>
+              <Tabela slozi kolone={['Zatraženo', 'Paket', 'Cena', 'Način', 'Status', 'Plaćeno']} minSirina={640}>
                 {d.kupovine.map((k, i) => (
                   <tr key={i} className={tr}>
                     <td className={`${td} text-muted-foreground`}>{fmtDMY(k.zatrazeno)}</td>
@@ -343,7 +343,7 @@ export default function VezbacDosije({ id }: { id: string }) {
           </Sekcija>
           <Sekcija naslov="Termini" desno="Poslednjih 300">
             {d.termini.length ? (
-              <Tabela kolone={['Dan', 'Vreme', 'Vrsta', 'Status']} minSirina={520}>
+              <Tabela slozi kolone={['Dan', 'Vreme', 'Vrsta', 'Status']} minSirina={520}>
                 {d.termini.map((t, i) => {
                   const st = statusTermina[t.status] ?? { t: t.status, ton: 'siva' as const }
                   return (
@@ -351,7 +351,7 @@ export default function VezbacDosije({ id }: { id: string }) {
                       <td className={`${td} text-muted-foreground`}>{fmtDMY(t.dan)}</td>
                       <td className={`${td} tabular-nums`}>{t.pocetak.slice(0, 5)}{t.minuta ? ` (${t.minuta} min)` : ''}</td>
                       <td className={td}>{t.vrsta ?? '-'}</td>
-                      <td className={td}><Oznaka ton={st.ton}>{st.t}</Oznaka>{t.kasno_otkazan && <span className="ml-2"><Oznaka ton="crvena">kasno otkazan</Oznaka></span>}</td>
+                      <td className={td}><span><Oznaka ton={st.ton}>{st.t}</Oznaka>{t.kasno_otkazan && <span className="ml-2"><Oznaka ton="crvena">kasno otkazan</Oznaka></span>}</span></td>
                     </tr>
                   )
                 })}

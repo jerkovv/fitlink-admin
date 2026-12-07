@@ -79,9 +79,9 @@ export default function Podesavanja() {
       ) : !ucitano ? (
         <Card className="h-40 animate-pulse bg-muted/40" />
       ) : (
-        <Card className="space-y-5 p-6">
-          <div className="flex items-start justify-between gap-6">
-            <div>
+        <Card className="space-y-5 p-4 sm:p-6">
+          <div className="flex items-start justify-between gap-4 sm:gap-6">
+            <div className="min-w-0">
               <div className="font-semibold text-foreground">Mejl kad se registruje novi trener</div>
               <p className="mt-1 max-w-lg text-sm text-muted-foreground">
                 Stiže čim trener napravi nalog, i pre nego što potvrdi mejl: ime, mejl, vreme registracije i dugme
@@ -94,8 +94,10 @@ export default function Podesavanja() {
               aria-checked={ukljuceno}
               disabled={cuva}
               onClick={prebaci}
+              aria-label="Mejl kad se registruje novi trener"
               className={cn(
-                'relative h-7 w-12 shrink-0 rounded-full transition',
+                // after: nevidljiva povrsina za dodir oko prekidaca (oko 44px)
+                "relative h-7 w-12 shrink-0 rounded-full transition after:absolute after:-inset-2 after:content-['']",
                 ukljuceno ? 'bg-violet-600' : 'bg-muted',
                 cuva && 'opacity-60',
               )}

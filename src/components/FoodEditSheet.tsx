@@ -240,7 +240,7 @@ export function FoodEditSheet({
             className="max-w-xl"
             onInteractOutside={(e) => confirmDelete && e.preventDefault()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-border p-5 pr-12">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border p-4 pr-14 sm:p-5 sm:pr-12">
               <div className="min-w-0">
                 <SheetTitle className="truncate">
                   {isNew ? 'Nova namirnica' : f.name || 'Namirnica'}
@@ -253,14 +253,14 @@ export function FoodEditSheet({
               </Button>
             </div>
 
-            <div className="flex-1 space-y-6 overflow-y-auto p-5">
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
               {pending && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <div className="text-xs leading-relaxed text-amber-800">
                     <span className="font-semibold">Predlog čeka odobrenje.</span> Odobri da postane
                     globalna, ili obriši (odbij) predlog.
                   </div>
-                  <Button size="sm" onClick={approve} disabled={approving}>
+                  <Button size="sm" onClick={approve} disabled={approving} className="w-full sm:w-auto">
                     {approving ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
@@ -388,7 +388,7 @@ export function FoodEditSheet({
                     variant="outline"
                     size="sm"
                     onClick={() => setConfirmDelete(true)}
-                    className="text-red-600 hover:text-red-700"
+                    className="w-full text-red-600 hover:text-red-700 sm:w-auto"
                   >
                     <Trash2 className="h-4 w-4" />
                     Obriši namirnicu

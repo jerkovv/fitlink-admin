@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import TrenerDosije from '@/pages/TrenerDosije'
+import { ObrisiTrenera } from '@/components/ObrisiTrenera'
 
 type TrainerRow = {
   id: string
@@ -199,7 +200,7 @@ function isUrgentAthlete(a: TrainerAthlete): boolean {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-4 sm:p-6">
       <div className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {title}
       </div>
@@ -379,9 +380,9 @@ export default function TrenerDetalji() {
 
   return (
     <div className={cn('mx-auto', pogled === 'dosije' ? 'max-w-6xl' : 'max-w-4xl')}>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6 sm:gap-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => nav('/treneri')} className="shrink-0">
+          <Button variant="ghost" size="sm" onClick={() => nav('/treneri')} className="-ml-2 shrink-0 sm:ml-0">
             <ArrowLeft className="h-4 w-4" />
             Nazad
           </Button>
@@ -394,7 +395,8 @@ export default function TrenerDetalji() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        {/* Telefon: radnje u svom redu, preko cele sirine */}
+        <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
           {id && (
             <Button variant="outline" onClick={() => nav(`/planovi/${id}`)}>
               <ClipboardList className="h-4 w-4" />
@@ -402,7 +404,7 @@ export default function TrenerDetalji() {
             </Button>
           )}
           {pogled === 'profil' && (
-            <Button onClick={save} disabled={saving || loading || !f}>
+            <Button onClick={save} disabled={saving || loading || !f} className="hidden sm:inline-flex">
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Sačuvaj
             </Button>
@@ -410,10 +412,10 @@ export default function TrenerDetalji() {
         </div>
       </div>
 
-      <div className="mb-4 inline-flex rounded-lg border border-border p-0.5" role="tablist" aria-label="Pogled">
+      <div className="mb-4 flex w-full rounded-lg border border-border p-0.5 sm:inline-flex sm:w-auto" role="tablist" aria-label="Pogled">
         {([['dosije', 'Dosije'], ['profil', 'Profil i podešavanja']] as const).map(([k, n]) => (
           <button key={k} type="button" role="tab" aria-selected={pogled === k} onClick={() => setPogled(k)}
-            className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', pogled === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground')}>
+            className={cn('min-h-10 flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none md:min-h-0', pogled === k ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground')}>
             {n}
           </button>
         ))}
@@ -628,7 +630,7 @@ export default function TrenerDetalji() {
             ) : (
               <div className="space-y-2">
                 {pristupi.map((p) => (
-                  <div key={p.izvor} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-muted px-4 py-3 text-sm">
+                  <div key={p.izvor} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-muted px-3 py-3 text-sm sm:px-4">
                     <span className="font-semibold text-foreground">{nazivPlatforme(p.izvor)}</span>
                     <span className="text-muted-foreground">
                       poslednji put: <span className="text-foreground">{fmtDMYHM(p.poslednji)}</span>
@@ -747,6 +749,18 @@ export default function TrenerDetalji() {
               </Field>
             </div>
           </Section>
+
+          {id && <ObrisiTrenera trainerId={id} ime={f.full_name || enriched?.full_name} />}
+        </div>
+      )}
+
+      {/* Telefon: dugme za cuvanje uvek pri dnu ekrana, forma je duga. */}
+      {pogled === 'profil' && f && !error && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-border bg-background/90 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 backdrop-blur sm:hidden">
+          <Button onClick={save} disabled={saving || loading} className="w-full">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Sačuvaj
+          </Button>
         </div>
       )}
     </div>
