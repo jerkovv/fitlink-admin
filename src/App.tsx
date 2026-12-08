@@ -14,6 +14,7 @@ import Vezbe from '@/pages/Vezbe'
 import Namirnice from '@/pages/Namirnice'
 import Prijave from '@/pages/Prijave'
 import UgcPrijave from '@/pages/UgcPrijave'
+import Levak from '@/pages/Levak'
 import Mejlovi from '@/pages/Mejlovi'
 import Podrska from '@/pages/Podrska'
 import Podesavanja from '@/pages/Podesavanja'
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/vezbaci/:id" element={<VezbacDetalji />} />
           <Route path="/planovi" element={<Planovi />} />
           <Route path="/planovi/:id" element={<TrenerPlanovi />} />
+          <Route path="/levak" element={<Levak />} />
           <Route path="/pretplate" element={<Pretplate />} />
           <Route path="/vezbe" element={<Vezbe />} />
           <Route path="/namirnice" element={<Namirnice />} />
